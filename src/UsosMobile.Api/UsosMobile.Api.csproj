@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Klient USOS API: HttpClient, podpis OAuth1, DTO i mapowanie na modele Core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UsosMobile.Core\UsosMobile.Core.csproj" />
+  </ItemGroup>
+
+</Project>

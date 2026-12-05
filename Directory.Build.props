@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Ustawienia wspólne dla wszystkich projektów solucji (src i tests). -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Kryterium etapów: build bez ostrzeżeń. Każde ostrzeżenie przerywa build,
+         więc nie mogą się gromadzić. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

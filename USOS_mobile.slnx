@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UsosMobile.Core/UsosMobile.Core.csproj" />
+    <Project Path="src/UsosMobile.Api/UsosMobile.Api.csproj" />
+    <Project Path="src/UsosMobile.Storage/UsosMobile.Storage.csproj" />
+    <Project Path="src/UsosMobile.Presentation/UsosMobile.Presentation.csproj" />
+    <Project Path="src/UsosMobile.App/UsosMobile.App.csproj">
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UsosMobile.Core.Tests/UsosMobile.Core.Tests.csproj" />
+    <Project Path="tests/UsosMobile.Api.Tests/UsosMobile.Api.Tests.csproj" />
+    <Project Path="tests/UsosMobile.Integration.Tests/UsosMobile.Integration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>
