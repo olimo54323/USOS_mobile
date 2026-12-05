@@ -11,6 +11,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/UsosMobile.Core.Tests/UsosMobile.Core.Tests.csproj" />
     <Project Path="tests/UsosMobile.Api.Tests/UsosMobile.Api.Tests.csproj" />
+    <Project Path="tests/UsosMobile.Presentation.Tests/UsosMobile.Presentation.Tests.csproj" />
     <Project Path="tests/UsosMobile.Integration.Tests/UsosMobile.Integration.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

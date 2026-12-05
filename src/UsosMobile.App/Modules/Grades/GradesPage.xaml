@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Moduł ocen, przedmiotów i średnich (zakładka „Oceny”). Na razie pusta – treść dochodzi w etapie modułu. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="UsosMobile.App.Modules.Grades.GradesPage">
+</ContentPage>

@@ -1,0 +1,24 @@
+using Microsoft.Extensions.DependencyInjection;
+using UsosMobile.Presentation.Modularity;
+
+namespace UsosMobile.Presentation.Tests.Modularity;
+
+// Moduł testowy: deklaruje podane pozycje i rejestruje jedną usługę-znacznik (samego siebie).
+internal sealed class FakeModule(string id, params NavigationEntry[] entries) : IFeatureModule
+{
+    public string Id { get; } = id;
+
+    public IReadOnlyList<NavigationEntry> NavigationEntries { get; } = entries;
+
+    public void RegisterServices(IServiceCollection services) =>
+        services.Add(ServiceDescriptor.Singleton(typeof(FakeModule), this));
+
+    public static NavigationEntry Tab(string route, int order = 0) =>
+        new(route, "Key_" + route, typeof(object), NavigationPlacement.Tab, order);
+
+    public static NavigationEntry More(string route, int order = 0) =>
+        new(route, "Key_" + route, typeof(object), NavigationPlacement.More, order);
+}
+
+// Najprostsza IServiceCollection: lista deskryptorów, bez pełnego kontenera DI.
+internal sealed class TestServiceCollection : List<ServiceDescriptor>, IServiceCollection;
