@@ -29,6 +29,9 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
+		<!-- Teksty domyślne (Strings.resx) są po polsku; tłumaczenia w Strings.<język>.resx. -->
+		<NeutralLanguage>pl</NeutralLanguage>
+
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
 
@@ -66,10 +69,6 @@
 		<ProjectReference Include="..\UsosMobile.Presentation\UsosMobile.Presentation.csproj" />
 		<ProjectReference Include="..\UsosMobile.Api\UsosMobile.Api.csproj" />
 		<ProjectReference Include="..\UsosMobile.Storage\UsosMobile.Storage.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Folder Include="Resources\Images\" />
 	</ItemGroup>
 
 </Project>
