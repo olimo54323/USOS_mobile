@@ -1,5 +1,19 @@
 # USOS_mobile
 
+Nieoficjalna aplikacja mobilna dla studentów Politechniki Śląskiej, korzystająca z USOS API:
+plan zajęć, oceny i wyszukiwarka sal. Aplikacja na Androida, napisana w .NET 10 MAUI.
+Nie jest produktem uczelni ani twórców USOS.
+
+> Stan: szkielet aplikacji (etap E1). Są zakładki, ustawienia (motyw, kolory, język PL/EN),
+> konfiguracja USOS API i lokalna baza z migracjami. Logowanie i dane z USOS jeszcze nie działają.
+
+## Wymagania
+
+- .NET SDK 10.0.401 lub nowszy z linii 10.0.4xx (wersja przypięta w `global.json`).
+- Visual Studio z obciążeniem „.NET Multi-platform App UI development” (workload `maui-android`).
+- Android SDK i emulator (np. z Android Studio) albo telefon z trybem debugowania.
+  Minimalna wersja systemu: Android 8.0 (API 26).
+
 ## Konfiguracja USOS API
 
 Aplikacja potrzebuje klucza konsumenta USOS API, który nie jest przechowywany w repozytorium.
@@ -21,3 +35,32 @@ w oknie Output pojawi się ostrzeżenie „Brak poprawnej konfiguracji USOS” z
 
 Klucz wbudowany w APK da się z niego wyodrębnić. To świadoma decyzja (aplikacja bez własnego
 serwera, do użytku prywatnego), więc nie używaj klucza współdzielonego z innymi projektami.
+
+## Budowanie, testy i uruchomienie
+
+```powershell
+dotnet build USOS_mobile.slnx
+```
+
+```powershell
+dotnet test --solution USOS_mobile.slnx
+```
+
+Testy używają xUnit v3 w trybie Microsoft.Testing.Platform (ustawionym w `global.json`), stąd
+składnia `--solution`. Nie potrzebują emulatora ani połączenia z siecią.
+
+Uruchomienie: w Visual Studio wybierz projekt `UsosMobile.App` i emulator Androida, potem F5.
+Z wiersza poleceń, przy uruchomionym emulatorze:
+
+```powershell
+dotnet build src/UsosMobile.App/UsosMobile.App.csproj -t:Run -f net10.0-android
+```
+
+## Dokumentacja
+
+- [Przewodnik dewelopera](docs/developer.md): struktura solucji, moduły, motywy, lokalizacja,
+  ustawienia, konfiguracja, baza i migracje, testy.
+
+## Licencja
+
+MIT, szczegóły w pliku [LICENSE](LICENSE).
