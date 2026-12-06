@@ -34,6 +34,15 @@ public static class MauiProgram
 
 #if DEBUG
 		builder.Logging.AddDebug();
+
+		// Sprawdzenie kontenera przy starcie: brak rejestracji zależności dowolnej usługi lub strony
+		// (np. nowego modułu) zatrzyma aplikację od razu z czytelnym wyjątkiem, a nie dopiero po wejściu
+		// na tę stronę. Rejestracje przez fabrykę (lambda) nie są sprawdzane. Tylko Debug – spowalnia start.
+		builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
+		{
+			ValidateOnBuild = true,
+			ValidateScopes = true,
+		}));
 #endif
 
 		// Ustawienia użytkownika: Preferences (MAUI) → magazyn klucz–tekst → SettingsService (Core).
