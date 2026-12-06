@@ -2,9 +2,11 @@
 using Microsoft.Maui.Storage;
 using UsosMobile.App.Modules;
 using UsosMobile.App.Services;
+using UsosMobile.App.Theming;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Settings;
 using UsosMobile.Presentation.Modularity;
+using UsosMobile.Presentation.Theming;
 
 namespace UsosMobile.App;
 
@@ -29,6 +31,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton(Preferences.Default);
 		builder.Services.AddSingleton<ISettingsStore, PreferencesSettingsStore>();
 		builder.Services.AddSingleton<SettingsService>();
+
+		// Motyw: jeden obiekt na całą aplikację, bo pamięta bieżący słownik kolorów.
+		builder.Services.AddSingleton<IThemeService, MauiThemeService>();
 
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());

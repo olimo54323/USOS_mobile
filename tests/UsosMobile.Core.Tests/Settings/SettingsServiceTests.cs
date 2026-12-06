@@ -19,6 +19,7 @@ public class SettingsServiceTests
 
         Assert.Equal(ThemeMode.System, settings.Theme);
         Assert.Equal(AppLanguage.System, settings.Language);
+        Assert.Null(settings.ColorPresetId);
     }
 
     [Theory]
@@ -78,6 +79,28 @@ public class SettingsServiceTests
         _service.Save(new AppSettings());
 
         Assert.Equal("value", _store.Values["other.key"]);
-        Assert.Equal(3, _store.Values.Count);
+        // "other.key" + trzy klucze ustawień (motyw, język, preset).
+        Assert.Equal(4, _store.Values.Count);
+    }
+
+    [Theory]
+    [InlineData("green")]
+    [InlineData(null)]
+    public void SaveThenLoad_RoundTripsColorPresetId(string? presetId)
+    {
+        _service.Save(new AppSettings { ColorPresetId = presetId });
+
+        Assert.Equal(presetId, _service.Load().ColorPresetId);
+    }
+
+    // Pusty tekst zapisujemy zamiast null (magazyn nie usuwa kluczy), więc odczyt musi go zamienić na null.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Load_BlankColorPreset_ReturnsNull(string raw)
+    {
+        _store.Values[SettingsKeys.ColorPreset] = raw;
+
+        Assert.Null(_service.Load().ColorPresetId);
     }
 }

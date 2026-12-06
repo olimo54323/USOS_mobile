@@ -30,6 +30,7 @@ public sealed class SettingsService
         {
             Theme = ReadEnum(SettingsKeys.Theme, defaults.Theme),
             Language = ReadEnum(SettingsKeys.Language, defaults.Language),
+            ColorPresetId = ReadOptionalText(SettingsKeys.ColorPreset),
         };
     }
 
@@ -42,6 +43,15 @@ public sealed class SettingsService
         // Zapis nazwy, nie liczby: zmiana kolejności w enumie nie zmieni znaczenia zapisanych danych.
         _store.SetString(SettingsKeys.Theme, settings.Theme.ToString());
         _store.SetString(SettingsKeys.Language, settings.Language.ToString());
+        // Magazyn nie ma usuwania klucza, więc brak wartości zapisujemy jako pusty tekst.
+        _store.SetString(SettingsKeys.ColorPreset, settings.ColorPresetId ?? string.Empty);
+    }
+
+    // Pusty tekst lub same spacje traktujemy jak brak wartości.
+    private string? ReadOptionalText(string key)
+    {
+        var raw = _store.GetString(key);
+        return string.IsNullOrWhiteSpace(raw) ? null : raw;
     }
 
     private TEnum ReadEnum<TEnum>(string key, TEnum fallback)

@@ -28,4 +28,16 @@
     <value>Więcej</value>
     <comment>Zakładka dolnego paska: pozostałe funkcje i ustawienia</comment>
   </data>
+  <data name="Preset_Blue" xml:space="preserve">
+    <value>Niebieski</value>
+    <comment>Nazwa presetu kolorów</comment>
+  </data>
+  <data name="Preset_Green" xml:space="preserve">
+    <value>Zielony</value>
+    <comment>Nazwa presetu kolorów</comment>
+  </data>
+  <data name="Preset_Purple" xml:space="preserve">
+    <value>Fioletowy</value>
+    <comment>Nazwa presetu kolorów</comment>
+  </data>
 </root>

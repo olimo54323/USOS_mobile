@@ -13,4 +13,7 @@ public static class SettingsKeys
 
     /// <summary>Klucz języka interfejsu.</summary>
     public const string Language = "settings.language";
+
+    /// <summary>Klucz presetu kolorów.</summary>
+    public const string ColorPreset = "settings.colorPreset";
 }

@@ -68,4 +68,8 @@
 		<ProjectReference Include="..\UsosMobile.Storage\UsosMobile.Storage.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Resources\Images\" />
+	</ItemGroup>
+
 </Project>

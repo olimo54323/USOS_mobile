@@ -14,4 +14,10 @@ public sealed record AppSettings
 
     /// <summary>Język interfejsu.</summary>
     public AppLanguage Language { get; init; } = AppLanguage.System;
+
+    /// <summary>
+    /// Id presetu kolorów; <see langword="null"/> = preset domyślny. Core nie zna listy presetów –
+    /// nieznane Id zamienia na domyślny warstwa prezentacji.
+    /// </summary>
+    public string? ColorPresetId { get; init; }
 }
