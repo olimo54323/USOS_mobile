@@ -4,6 +4,8 @@
        W plikach .csproj PackageReference podaje się bez atrybutu Version. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Wersje z tego pliku obowiązują też dla zależności przechodnich (np. natywny SQLite niżej). -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup Label="MAUI">
@@ -16,6 +18,17 @@
     <!-- Linia 10.x, zgodna z .NET 10 (wersja 11.x jest dla .NET 11). -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Dane lokalne">
+    <PackageVersion Include="sqlite-net-pcl" Version="1.9.172" />
+    <!-- Jawnie nowsza wersja niż zależność sqlite-net-pcl (2.1.2); 2.1.11 to ostatnia wersja bundle_green. -->
+    <PackageVersion Include="SQLitePCLRaw.bundle_green" Version="2.1.11" />
+    <!-- Natywny SQLite przypięty (pinning przechodni): bundle_green 2.1.11 wymaga ">= 2.1.11", a NuGet
+         wybiera najniższą wersję – 2.1.11 ma podatność CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, SQLite < 3.50.2).
+         2.1.12+ zawiera SQLite 3.53.x. Obsługa stron 16 KB (od 2.1.10) do sprawdzenia na zbudowanym APK. -->
+    <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+    <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
   </ItemGroup>
 
   <ItemGroup Label="Testy">

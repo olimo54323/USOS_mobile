@@ -6,6 +6,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Wersje w Directory.Packages.props (Central Package Management). -->
+    <PackageReference Include="sqlite-net-pcl" />
+    <PackageReference Include="SQLitePCLRaw.bundle_green" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\UsosMobile.Core\UsosMobile.Core.csproj" />
   </ItemGroup>
 

@@ -14,6 +14,8 @@ using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
 using UsosMobile.Presentation.Navigation;
 using UsosMobile.Presentation.Theming;
+using UsosMobile.Storage.Database;
+using UsosMobile.Storage.Migrations;
 
 namespace UsosMobile.App;
 
@@ -61,6 +63,13 @@ public static class MauiProgram
 		}
 		builder.Services.AddSingleton(usos);
 
+		// Baza SQLite w prywatnym katalogu aplikacji. Konstruktor MigrationRunner sprawdza numerację
+		// migracji od razu; same migracje biegną przy pierwszym użyciu bazy.
+		var migrations = new MigrationRunner(StorageMigrations.All);
+		builder.Services.AddSingleton(_ => new AppDatabase(
+			// Pełna nazwa: w MAUI „Path” bywa niejednoznaczne (Microsoft.Maui.Controls.Shapes.Path).
+			System.IO.Path.Combine(FileSystem.AppDataDirectory, DatabaseFileName), migrations));
+
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());
 		modules.RegisterServices(builder.Services);
@@ -76,6 +85,8 @@ public static class MauiProgram
 
 		return app;
 	}
+
+	private const string DatabaseFileName = "usosmobile.db3";
 
 	// Nazwa zasobu z UsosMobile.App.csproj (EmbeddedResource, LogicalName).
 	private const string UsosSecretsResource = "UsosMobile.App.appsettings.secrets.json";
