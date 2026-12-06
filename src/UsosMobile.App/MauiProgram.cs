@@ -2,6 +2,7 @@
 using System.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
+using UsosMobile.Api.Configuration;
 using UsosMobile.App.Localization;
 using UsosMobile.App.Modules;
 using UsosMobile.App.Navigation;
@@ -51,6 +52,15 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<INavigationService, ShellNavigationService>();
 
+		// Konfiguracja USOS z wbudowanego pliku sekretów. Brak pliku to brak zasobu (null):
+		// aplikacja działa dalej, a błędy trafiają do logu po zbudowaniu kontenera.
+		UsosConfiguration usos;
+		using (var secrets = typeof(App).Assembly.GetManifestResourceStream(UsosSecretsResource))
+		{
+			usos = UsosOptionsReader.Read(secrets);
+		}
+		builder.Services.AddSingleton(usos);
+
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());
 		modules.RegisterServices(builder.Services);
@@ -62,7 +72,27 @@ public static class MauiProgram
 		// Rozszerzenie XAML {loc:Translate} nie dostaje zależności z DI – przekazujemy mu serwis raz, tutaj.
 		TranslateExtension.Localization = app.Services.GetRequiredService<ILocalizationService>();
 
+		LogUsosConfiguration(app.Services.GetRequiredService<ILoggerFactory>(), usos);
+
 		return app;
+	}
+
+	// Nazwa zasobu z UsosMobile.App.csproj (EmbeddedResource, LogicalName).
+	private const string UsosSecretsResource = "UsosMobile.App.appsettings.secrets.json";
+
+	// Opcje logujemy przez ToString() z maskowaniem: adres jest widoczny, klucz i sekret nie.
+	private static void LogUsosConfiguration(ILoggerFactory loggerFactory, UsosConfiguration usos)
+	{
+		var logger = loggerFactory.CreateLogger("UsosMobile.App.Configuration");
+
+		if (usos.IsValid)
+		{
+			logger.LogInformation("Konfiguracja USOS wczytana: {Options}", usos.Options);
+		}
+		else
+		{
+			logger.LogWarning("Brak poprawnej konfiguracji USOS: {Errors}", string.Join(" ", usos.Errors));
+		}
 	}
 
 	// Kultura procesu: teksty z .resx, a także formaty dat i liczb, w języku aplikacji.

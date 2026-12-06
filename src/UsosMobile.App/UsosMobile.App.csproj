@@ -60,6 +60,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Klucz konsumenta USOS: plik spoza repo (wzorzec: appsettings.secrets.example.json), wbudowany
+		     w aplikację, jeśli istnieje. Bez niego build przechodzi, a aplikacja loguje brak konfiguracji.
+		     LogicalName musi się zgadzać z MauiProgram.UsosSecretsResource. -->
+		<EmbeddedResource Include="appsettings.secrets.json" LogicalName="UsosMobile.App.appsettings.secrets.json" Condition="Exists('appsettings.secrets.json')" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- Wersje w Directory.Packages.props (Central Package Management). -->
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
