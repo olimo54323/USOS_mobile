@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using UsosMobile.Presentation.Modularity;
+using UsosMobile.Presentation.More;
 
 namespace UsosMobile.App.Modules.More;
 
@@ -17,5 +18,7 @@ public sealed class MoreModule : IFeatureModule
 	{
 		// Strona przejściowa: nowa instancja przy każdym utworzeniu przez Shell.
 		services.AddTransient<MorePage>();
+		// Singleton: ViewModel nasłuchuje zmiany języka przez cały czas życia aplikacji.
+		services.AddSingleton<MoreViewModel>();
 	}
 }

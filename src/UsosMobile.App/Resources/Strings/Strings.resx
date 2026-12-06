@@ -40,4 +40,44 @@
     <value>Fioletowy</value>
     <comment>Nazwa presetu kolorów</comment>
   </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Ustawienia</value>
+    <comment>Pozycja w zakładce Więcej i tytuł ekranu ustawień</comment>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Motyw</value>
+    <comment>Nagłówek sekcji ustawień</comment>
+  </data>
+  <data name="Settings_ColorPreset" xml:space="preserve">
+    <value>Kolory</value>
+    <comment>Nagłówek sekcji ustawień</comment>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Język</value>
+    <comment>Nagłówek sekcji ustawień</comment>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>Systemowy</value>
+    <comment>Tryb motywu</comment>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Jasny</value>
+    <comment>Tryb motywu</comment>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Ciemny</value>
+    <comment>Tryb motywu</comment>
+  </data>
+  <data name="Language_System" xml:space="preserve">
+    <value>Systemowy</value>
+    <comment>Opcja języka: jak w telefonie</comment>
+  </data>
+  <data name="Language_Polish" xml:space="preserve">
+    <value>Polski</value>
+    <comment>Nazwa języka zawsze we własnym języku (taka sama w obu plikach)</comment>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>Nazwa języka zawsze we własnym języku (taka sama w obu plikach)</comment>
+  </data>
 </root>

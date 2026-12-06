@@ -139,6 +139,14 @@
         </Setter>
     </Style>
 
+    <!-- Nagłówek sekcji na liście (np. „Motyw” w ustawieniach). -->
+    <Style TargetType="Label" x:Key="SectionHeader">
+        <Setter Property="TextColor" Value="{DynamicResource Primary}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="0,16,0,4" />
+    </Style>
+
     <Style TargetType="ActivityIndicator">
         <Setter Property="Color" Value="{DynamicResource Primary}" />
     </Style>

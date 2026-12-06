@@ -42,5 +42,12 @@ public partial class AppShell : Shell
 		}
 
 		Items.Add(tabBar);
+
+		// Pozycje „Więcej” nie są zakładkami: rejestrujemy ich trasy, żeby GoToAsync("settings") otwierało
+		// ekran na stosie bieżącej zakładki. Stronę tworzy wtedy Shell przez DI.
+		foreach (var entry in catalog.MoreEntries)
+		{
+			Routing.RegisterRoute(entry.Route, entry.PageType);
+		}
 	}
 }

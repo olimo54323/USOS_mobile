@@ -16,7 +16,8 @@ internal sealed class FakeModule(string id, params NavigationEntry[] entries) : 
     public static NavigationEntry Tab(string route, int order = 0) =>
         new(route, "Key_" + route, typeof(object), NavigationPlacement.Tab, order);
 
-    public static NavigationEntry More(string route, int order = 0) =>
+    // Nie "More": ta nazwa koliduje z przestrzeniami nazw UsosMobile.Presentation(.Tests).More.
+    public static NavigationEntry MoreEntry(string route, int order = 0) =>
         new(route, "Key_" + route, typeof(object), NavigationPlacement.More, order);
 }
 

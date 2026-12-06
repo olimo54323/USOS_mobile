@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Zakładka „Więcej”: lista pozycji innych modułów (np. Ustawienia, Ludzie). Na razie pusta – treść dochodzi w etapie modułu. -->
+<!-- Zakładka „Więcej”: pozycje modułów z miejscem More (np. Ustawienia). Dotknięcie otwiera ekran pozycji. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="UsosMobile.App.Modules.More.MorePage">
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.More;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.More.MorePage"
+             x:DataType="vm:MoreViewModel">
+
+    <CollectionView ItemsSource="{Binding Items}">
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="vm:MoreItem">
+                <Grid Padding="16,0" MinimumHeightRequest="56">
+                    <Grid.GestureRecognizers>
+                        <!-- Komenda jest na ViewModelu strony, nie na pozycji: szukamy jej w górę drzewa po typie BindingContext. -->
+                        <TapGestureRecognizer
+                            Command="{Binding OpenCommand, Source={RelativeSource AncestorType={x:Type vm:MoreViewModel}}, x:DataType=vm:MoreViewModel}"
+                            CommandParameter="{Binding .}" />
+                    </Grid.GestureRecognizers>
+                    <Label Text="{Binding Title}" FontSize="16" VerticalOptions="Center" />
+                </Grid>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
 </ContentPage>

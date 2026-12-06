@@ -15,6 +15,7 @@
   <ItemGroup Label="Wspólne">
     <!-- Linia 10.x, zgodna z .NET 10 (wersja 11.x jest dla .NET 11). -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
   <ItemGroup Label="Testy">

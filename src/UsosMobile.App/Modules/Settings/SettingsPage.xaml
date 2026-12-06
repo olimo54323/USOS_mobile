@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Ustawienia: trzy grupy przycisków opcji. Wybór działa od razu (SettingsViewModel). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Settings;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.Settings.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="{loc:Translate Nav_Settings}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8" Spacing="4">
+
+            <Label Text="{loc:Translate Settings_Theme}" Style="{StaticResource SectionHeader}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ThemeOptions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SelectableOption">
+                        <RadioButton GroupName="theme" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{loc:Translate Settings_ColorPreset}" Style="{StaticResource SectionHeader}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding PresetOptions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SelectableOption">
+                        <RadioButton GroupName="preset" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{loc:Translate Settings_Language}" Style="{StaticResource SectionHeader}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding LanguageOptions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SelectableOption">
+                        <RadioButton GroupName="language" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

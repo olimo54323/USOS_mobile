@@ -1,6 +1,7 @@
 using UsosMobile.App.Modules.Grades;
 using UsosMobile.App.Modules.More;
 using UsosMobile.App.Modules.Rooms;
+using UsosMobile.App.Modules.Settings;
 using UsosMobile.App.Modules.Timetable;
 using UsosMobile.Presentation.Modularity;
 
@@ -15,5 +16,6 @@ public static class AppModules
 		new GradesModule(),
 		new RoomsModule(),
 		new MoreModule(),
+		new SettingsModule(),
 	];
 }

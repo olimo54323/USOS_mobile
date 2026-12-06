@@ -10,7 +10,7 @@ public class ModuleCatalogTests
     {
         var catalog = new ModuleCatalog(
         [
-            new FakeModule("a", Tab("tab-a"), More("more-a")),
+            new FakeModule("a", Tab("tab-a"), MoreEntry("more-a")),
             new FakeModule("b", Tab("tab-b")),
         ]);
 
@@ -49,7 +49,7 @@ public class ModuleCatalogTests
         var ex = Assert.Throws<InvalidOperationException>(() => new ModuleCatalog(
         [
             new FakeModule("a", Tab("route")),
-            new FakeModule("b", More("route")),
+            new FakeModule("b", MoreEntry("route")),
         ]));
 
         Assert.Contains("'route'", ex.Message);
@@ -63,7 +63,7 @@ public class ModuleCatalogTests
     {
         Assert.Throws<InvalidOperationException>(() => new ModuleCatalog(
         [
-            new FakeModule("a", Tab("ok"), More(route)),
+            new FakeModule("a", Tab("ok"), MoreEntry(route)),
         ]));
     }
 
@@ -72,7 +72,7 @@ public class ModuleCatalogTests
     {
         Assert.Throws<InvalidOperationException>(() => new ModuleCatalog(
         [
-            new FakeModule("a", More("more")),
+            new FakeModule("a", MoreEntry("more")),
         ]));
     }
 

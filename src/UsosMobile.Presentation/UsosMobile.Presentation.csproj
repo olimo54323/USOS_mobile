@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- IServiceCollection w kontrakcie IFeatureModule (bez pełnego kontenera DI). -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <!-- MVVM: ObservableObject (powiadamianie widoku o zmianach) i komendy. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 
   <ItemGroup>

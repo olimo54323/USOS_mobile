@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
 using UsosMobile.App.Localization;
 using UsosMobile.App.Modules;
+using UsosMobile.App.Navigation;
 using UsosMobile.App.Services;
 using UsosMobile.App.Theming;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Settings;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
+using UsosMobile.Presentation.Navigation;
 using UsosMobile.Presentation.Theming;
 
 namespace UsosMobile.App;
@@ -46,6 +48,8 @@ public static class MauiProgram
 			new ResourceManager("UsosMobile.App.Resources.Strings.Strings", typeof(App).Assembly),
 			systemCulture,
 			ApplyCulture));
+
+		builder.Services.AddSingleton<INavigationService, ShellNavigationService>();
 
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());
