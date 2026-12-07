@@ -10,7 +10,7 @@ public sealed class TimetableModule : IFeatureModule
 
 	public IReadOnlyList<NavigationEntry> NavigationEntries { get; } =
 	[
-		new("timetable", "Nav_Timetable", typeof(TimetablePage), NavigationPlacement.Tab, Order: 10, Icon: "calendar_month.png"),
+		new("timetable", "Nav_Timetable", typeof(TimetablePage), NavigationPlacement.Tab, Order: 10, Icon: "calendar_month.png", RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)

@@ -1,5 +1,6 @@
 using SQLite;
 using UsosMobile.Api.Configuration;
+using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
 using UsosMobile.Integration.Tests.Fakes;
 using UsosMobile.Presentation.Modularity;
@@ -50,8 +51,11 @@ public sealed class FirstRunScenarioTests : IAsyncDisposable
                 new FakeModule("settings", MoreEntry("settings", order: 10)),
             ]);
             SettingsViewModel = new SettingsViewModel(Settings, Theme, Localization);
-            MoreViewModel = new MoreViewModel(Catalog, Localization, Navigation);
+            MoreViewModel = new MoreViewModel(Catalog, Localization, Navigation, Auth, new FakeUniversityDirectory());
         }
+
+        // Gość: scenariusz nie loguje się do USOS (logowanie sprawdza SignInFlowTests).
+        public AuthService Auth { get; } = new(new InMemoryTokenStore(), new UnusedAuthorizationFlow());
 
         public SettingsService Settings { get; }
 

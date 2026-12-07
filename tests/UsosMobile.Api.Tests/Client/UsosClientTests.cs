@@ -306,6 +306,7 @@ public class UsosClientTests
 
         Assert.NotNull(client);
         Assert.IsType<UsosAuthenticator>(provider.GetRequiredService<IUsosAuthorizationFlow>());
+        Assert.False(provider.GetRequiredService<IUniversityDirectory>().IsConfigured);
         Assert.Same(provider.GetRequiredService<UsosRequestLimiter>(), provider.GetRequiredService<UsosRequestLimiter>());
     }
 }

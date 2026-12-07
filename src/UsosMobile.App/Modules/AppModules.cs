@@ -1,3 +1,4 @@
+using UsosMobile.App.Modules.Auth;
 using UsosMobile.App.Modules.Grades;
 using UsosMobile.App.Modules.More;
 using UsosMobile.App.Modules.Rooms;
@@ -17,5 +18,6 @@ public static class AppModules
 		new RoomsModule(),
 		new MoreModule(),
 		new SettingsModule(),
+		new AuthModule(),
 	];
 }

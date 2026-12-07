@@ -5,7 +5,7 @@ namespace UsosMobile.Api.Configuration;
 /// zarejestrowany dla tej aplikacji na tej uczelni.
 /// </summary>
 /// <param name="Id">Stały identyfikator, np. <c>polsl</c> (zapamiętywany jako wybór użytkownika).</param>
-/// <param name="Name">Nazwa wyświetlana na liście, np. „Politechnika Śląska”.</param>
+/// <param name="Name">Nazwa wyświetlana na liście, np. „Politechnika Śląska w Gliwicach”.</param>
 /// <param name="BaseUrl">Adres instancji, np. <c>https://usosapi.polsl.pl/</c> (https, zakończony <c>/</c>).</param>
 /// <param name="ConsumerKey">Klucz konsumenta z panelu deweloperskiego USOS uczelni.</param>
 /// <param name="ConsumerSecret">Sekret konsumenta z panelu deweloperskiego USOS uczelni.</param>

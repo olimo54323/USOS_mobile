@@ -32,6 +32,7 @@ public sealed class ModuleCatalog
         var entries = Modules.SelectMany(m => m.NavigationEntries).ToList();
         Tabs = Ordered(entries, NavigationPlacement.Tab);
         MoreEntries = Ordered(entries, NavigationPlacement.More);
+        RouteOnlyEntries = Ordered(entries, NavigationPlacement.RouteOnly);
     }
 
     /// <summary>Moduły w kolejności przekazania.</summary>
@@ -42,6 +43,9 @@ public sealed class ModuleCatalog
 
     /// <summary>Pozycje zakładki „Więcej”, uporządkowane.</summary>
     public IReadOnlyList<NavigationEntry> MoreEntries { get; }
+
+    /// <summary>Ekrany bez pozycji na pasku i liście (tylko trasa), uporządkowane.</summary>
+    public IReadOnlyList<NavigationEntry> RouteOnlyEntries { get; }
 
     /// <summary>Wywołuje rejestrację usług każdego modułu.</summary>
     /// <param name="services">Kolekcja usług aplikacji.</param>

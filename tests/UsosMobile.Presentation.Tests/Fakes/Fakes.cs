@@ -48,9 +48,23 @@ internal sealed class FakeNavigationService : INavigationService
 {
     public List<string> Routes { get; } = [];
 
+    // Odpowiedź użytkownika w oknie potwierdzenia.
+    public bool ConfirmAnswer { get; set; } = true;
+
+    public List<(string Title, string Message)> Confirmations { get; } = [];
+
+    // Błąd nawigacji (np. powłoka jeszcze niegotowa).
+    public Exception? GoToError { get; set; }
+
     public Task GoToAsync(string route)
     {
         Routes.Add(route);
-        return Task.CompletedTask;
+        return GoToError is null ? Task.CompletedTask : Task.FromException(GoToError);
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+    {
+        Confirmations.Add((title, message));
+        return Task.FromResult(ConfirmAnswer);
     }
 }

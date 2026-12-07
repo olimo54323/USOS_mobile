@@ -10,7 +10,7 @@ public sealed class RoomsModule : IFeatureModule
 
 	public IReadOnlyList<NavigationEntry> NavigationEntries { get; } =
 	[
-		new("rooms", "Nav_Rooms", typeof(RoomsPage), NavigationPlacement.Tab, Order: 30, Icon: "meeting_room.png"),
+		new("rooms", "Nav_Rooms", typeof(RoomsPage), NavigationPlacement.Tab, Order: 30, Icon: "meeting_room.png", RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)

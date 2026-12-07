@@ -19,6 +19,27 @@ public class ModuleCatalogTests
     }
 
     [Fact]
+    public void Constructor_RouteOnlyEntries_SeparateFromTabsAndMore()
+    {
+        var catalog = new ModuleCatalog(
+        [
+            new FakeModule("a", Tab("tab-a"), MoreEntry("more-a")),
+            new FakeModule("auth", RouteOnly("login")),
+        ]);
+
+        Assert.Equal(new[] { "login" }, catalog.RouteOnlyEntries.Select(e => e.Route));
+        Assert.Equal(new[] { "tab-a" }, catalog.Tabs.Select(e => e.Route));
+        Assert.Equal(new[] { "more-a" }, catalog.MoreEntries.Select(e => e.Route));
+    }
+
+    [Fact]
+    public void NavigationEntry_DomyslnieNieWymagaLogowania()
+    {
+        Assert.False(Tab("tab-a").RequiresSignIn);
+        Assert.True(Tab("tab-a", requiresSignIn: true).RequiresSignIn);
+    }
+
+    [Fact]
     public void Tabs_AreOrderedByOrderThenRoute()
     {
         var catalog = new ModuleCatalog(

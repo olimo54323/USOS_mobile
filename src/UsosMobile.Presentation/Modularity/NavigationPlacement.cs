@@ -10,4 +10,9 @@ public enum NavigationPlacement
 
     /// <summary>Pozycja na liście w zakładce „Więcej”.</summary>
     More,
+
+    /// <summary>
+    /// Sama trasa, bez pozycji na pasku i na liście – ekran otwierany z kodu (np. logowanie z bloku konta w „Więcej”).
+    /// </summary>
+    RouteOnly,
 }

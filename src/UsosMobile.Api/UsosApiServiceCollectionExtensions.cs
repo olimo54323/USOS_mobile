@@ -17,7 +17,8 @@ public static class UsosApiServiceCollectionExtensions
 
     /// <summary>
     /// Rejestruje <see cref="OAuthSigner"/>, wspólny <see cref="UsosRequestLimiter"/>, <see cref="UsosClient"/>
-    /// z <c>HttpClient</c> z <c>IHttpClientFactory</c> i logowanie <see cref="IUsosAuthorizationFlow"/>.
+    /// z <c>HttpClient</c> z <c>IHttpClientFactory</c>, logowanie <see cref="IUsosAuthorizationFlow"/>
+    /// i listę uczelni <see cref="IUniversityDirectory"/>.
     /// </summary>
     /// <param name="services">Kontener usług.</param>
     /// <remarks>Wymaga zarejestrowanej <see cref="Configuration.UsosConfiguration"/>.</remarks>
@@ -29,6 +30,7 @@ public static class UsosApiServiceCollectionExtensions
         services.AddSingleton<UsosRequestLimiter>(_ => new UsosRequestLimiter());
         services.AddHttpClient<UsosClient>(HttpClientName, client => client.Timeout = RequestTimeout);
         services.AddSingleton<IUsosAuthorizationFlow, UsosAuthenticator>();
+        services.AddSingleton<IUniversityDirectory, UsosUniversityDirectory>();
 
         return services;
     }

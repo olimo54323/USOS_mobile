@@ -16,4 +16,8 @@ public static class SettingsKeys
 
     /// <summary>Klucz presetu kolorów.</summary>
     public const string ColorPreset = "settings.colorPreset";
+
+    /// <summary>Klucz uczelni wybranej przy ostatnim udanym logowaniu.</summary>
+    /// <remarks>Poza <see cref="AppSettings"/>: zapis z ekranu ustawień nie może go nadpisać.</remarks>
+    public const string University = "auth.universityId";
 }

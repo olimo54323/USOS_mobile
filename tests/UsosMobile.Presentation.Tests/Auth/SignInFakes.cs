@@ -53,6 +53,22 @@ internal sealed class FakeAuthorizationFlow : IUsosAuthorizationFlow
     }
 }
 
+internal sealed class FakeUniversityDirectory : IUniversityDirectory
+{
+    public bool IsConfigured { get; set; } = true;
+
+    public IReadOnlyList<UniversityChoice> Universities { get; set; } =
+    [
+        new("polsl", "Politechnika Śląska w Gliwicach"),
+        new("uw", "Uniwersytet Warszawski"),
+    ];
+
+    public string? DefaultUniversityId { get; set; } = "polsl";
+
+    public static FakeUniversityDirectory NotConfigured() =>
+        new() { IsConfigured = false, Universities = [], DefaultUniversityId = null };
+}
+
 // Przeglądarka: zwraca ustawione parametry powrotu (null = użytkownik zamknął kartę) i zapamiętuje adresy.
 internal sealed class FakeExternalBrowser : IExternalBrowser
 {

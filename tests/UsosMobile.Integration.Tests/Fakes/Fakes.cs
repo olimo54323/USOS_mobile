@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using UsosMobile.Core.Abstractions;
+using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
@@ -57,6 +58,48 @@ internal sealed class FakeNavigationService : INavigationService
         Routes.Add(route);
         return Task.CompletedTask;
     }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) => Task.FromResult(true);
+}
+
+// Magazyn sesji w pamięci (zamiast SecureStorage); współdzielony między „uruchomieniami”.
+internal sealed class InMemoryTokenStore : ITokenStore
+{
+    public UsosSession? Stored { get; set; }
+
+    public Task<UsosSession?> LoadAsync() => Task.FromResult(Stored);
+
+    public Task SaveAsync(UsosSession session)
+    {
+        Stored = session;
+        return Task.CompletedTask;
+    }
+
+    public Task ClearAsync()
+    {
+        Stored = null;
+        return Task.CompletedTask;
+    }
+}
+
+// Logowanie, które nie powinno się wydarzyć w scenariuszu (scenariusze bez sieci).
+internal sealed class UnusedAuthorizationFlow : IUsosAuthorizationFlow
+{
+    public Task<AuthorizationRequest> StartAsync(string universityId, Uri? callbackUrl, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie loguje się do USOS.");
+
+    public Task<AccessToken> CompleteAsync(AuthorizationRequest request, string verifier, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie loguje się do USOS.");
+}
+
+internal sealed class FakeUniversityDirectory : IUniversityDirectory
+{
+    public bool IsConfigured => true;
+
+    public IReadOnlyList<UniversityChoice> Universities { get; } =
+        [new("polsl", "Politechnika Śląska w Gliwicach")];
+
+    public string? DefaultUniversityId => "polsl";
 }
 
 // Moduł testowy z podanymi pozycjami nawigacji; niczego nie rejestruje.

@@ -90,6 +90,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton(Browser.Default);
 		builder.Services.AddSingleton<IExternalBrowser, MauiExternalBrowser>();
 		builder.Services.AddSingleton<SignInCoordinator>();
+		// Bramka: zakładki wymagające logowania i przejścia między ekranem logowania a aplikacją.
+		builder.Services.AddSingleton<AuthGate>();
 
 		// Baza SQLite w prywatnym katalogu aplikacji. Konstruktor MigrationRunner sprawdza numerację
 		// migracji od razu; same migracje biegną przy pierwszym użyciu bazy.

@@ -80,4 +80,84 @@
     <value>English</value>
     <comment>Nazwa języka zawsze we własnym języku (taka sama w obu plikach)</comment>
   </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Logowanie</value>
+    <comment>Tytuł ekranu logowania</comment>
+  </data>
+  <data name="Login_University" xml:space="preserve">
+    <value>Uczelnia</value>
+    <comment>Nagłówek listy uczelni</comment>
+  </data>
+  <data name="Login_SignIn" xml:space="preserve">
+    <value>Zaloguj</value>
+    <comment>Przycisk: logowanie przez przeglądarkę</comment>
+  </data>
+  <data name="Login_UsePin" xml:space="preserve">
+    <value>Zaloguj kodem PIN</value>
+    <comment>Przycisk: tryb PIN (gdy powrót do aplikacji nie działa)</comment>
+  </data>
+  <data name="Login_PinHint" xml:space="preserve">
+    <value>Zaloguj się na stronie USOS, która otworzyła się w przeglądarce, i przepisz tutaj wyświetlony PIN.</value>
+    <comment>Instrukcja trybu PIN</comment>
+  </data>
+  <data name="Login_PinPlaceholder" xml:space="preserve">
+    <value>PIN</value>
+    <comment>Podpowiedź w polu PIN</comment>
+  </data>
+  <data name="Login_ConfirmPin" xml:space="preserve">
+    <value>Potwierdź</value>
+    <comment>Przycisk: potwierdzenie PIN-u</comment>
+  </data>
+  <data name="Login_Error" xml:space="preserve">
+    <value>Logowanie nie powiodło się. Sprawdź połączenie z internetem i spróbuj ponownie.</value>
+    <comment>Komunikat błędu logowania</comment>
+  </data>
+  <data name="Login_PinError" xml:space="preserve">
+    <value>Nie udało się zalogować tym PIN-em. Sprawdź kod i spróbuj ponownie.</value>
+    <comment>Komunikat błędu PIN-u</comment>
+  </data>
+  <data name="Login_SessionExpired" xml:space="preserve">
+    <value>Sesja wygasła. Zaloguj się ponownie.</value>
+    <comment>Komunikat po odrzuceniu tokenu przez USOS</comment>
+  </data>
+  <data name="Login_NotConfigured" xml:space="preserve">
+    <value>Ta wersja aplikacji nie ma klucza USOS, więc logowanie jest niedostępne.</value>
+    <comment>Brak konfiguracji USOS w zbudowanej aplikacji</comment>
+  </data>
+  <data name="More_Account" xml:space="preserve">
+    <value>Konto</value>
+    <comment>Nagłówek bloku konta w „Więcej”</comment>
+  </data>
+  <data name="More_Guest" xml:space="preserve">
+    <value>Niezalogowany</value>
+    <comment>Blok konta bez sesji</comment>
+  </data>
+  <data name="More_SignIn" xml:space="preserve">
+    <value>Zaloguj się</value>
+    <comment>Przycisk w dolnym bloku „Więcej”</comment>
+  </data>
+  <data name="More_SignOut" xml:space="preserve">
+    <value>Wyloguj</value>
+    <comment>Przycisk w dolnym bloku „Więcej”</comment>
+  </data>
+  <data name="More_SignOutTitle" xml:space="preserve">
+    <value>Wylogowanie</value>
+    <comment>Tytuł okna potwierdzenia</comment>
+  </data>
+  <data name="More_SignOutQuestion" xml:space="preserve">
+    <value>Czy na pewno się wylogować? Dane z USOS będą niedostępne do ponownego zalogowania.</value>
+    <comment>Pytanie w oknie potwierdzenia</comment>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>Tak</value>
+    <comment>Przycisk potwierdzenia</comment>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>Nie</value>
+    <comment>Przycisk rezygnacji</comment>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Anuluj</value>
+    <comment>Przycisk anulowania</comment>
+  </data>
 </root>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Ekran logowania: wybór uczelni z listy, logowanie przez przeglądarkę albo kodem PIN (LoginViewModel). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Auth;assembly=UsosMobile.Presentation"
+             xmlns:auth="clr-namespace:UsosMobile.Core.Auth;assembly=UsosMobile.Core"
+             x:Class="UsosMobile.App.Modules.Auth.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Title="{loc:Translate Login_Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8" Spacing="12">
+
+            <VerticalStackLayout IsVisible="{Binding IsConfigured}">
+                <Label Text="{loc:Translate Login_University}" Style="{StaticResource SectionHeader}" />
+                <!-- Lista rozwijana; domyślnie zapamiętana uczelnia albo domyślna z konfiguracji (Politechnika Śląska). -->
+                <Picker ItemsSource="{Binding Universities}"
+                        ItemDisplayBinding="{Binding Name, x:DataType=auth:UniversityChoice}"
+                        SelectedItem="{Binding SelectedUniversity, Mode=TwoWay}" />
+            </VerticalStackLayout>
+
+            <!-- Błąd, wygaśnięcie sesji albo brak klucza USOS w tej wersji aplikacji. -->
+            <Label Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextColor="{DynamicResource Error}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <VerticalStackLayout IsVisible="{Binding IsConfigured}" Spacing="8">
+                <Button Text="{loc:Translate Login_SignIn}" Command="{Binding SignInCommand}" />
+                <Button Text="{loc:Translate Login_UsePin}" Command="{Binding StartPinCommand}" />
+            </VerticalStackLayout>
+
+            <!-- Tryb PIN: strona zgody otwarta w przeglądarce, użytkownik przepisuje kod. -->
+            <VerticalStackLayout IsVisible="{Binding IsPinMode}" Spacing="8">
+                <Label Text="{loc:Translate Login_PinHint}" />
+                <Entry Text="{Binding Pin, Mode=TwoWay}" Placeholder="{loc:Translate Login_PinPlaceholder}" />
+                <Button Text="{loc:Translate Login_ConfirmPin}" Command="{Binding ConfirmPinCommand}" />
+                <Button Text="{loc:Translate Common_Cancel}" Command="{Binding CancelPinCommand}" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
