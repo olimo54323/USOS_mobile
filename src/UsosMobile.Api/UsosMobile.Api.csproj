@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- IHttpClientFactory i AddHttpClient (rejestracja klienta USOS w kontenerze DI). -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\UsosMobile.Core\UsosMobile.Core.csproj" />
   </ItemGroup>
 

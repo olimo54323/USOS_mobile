@@ -22,6 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Odpowiedzi USOS do testów klienta; czytane z katalogu wyjściowego testów. -->
+    <None Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\UsosMobile.Api\UsosMobile.Api.csproj" />
   </ItemGroup>
 

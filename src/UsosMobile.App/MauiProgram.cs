@@ -2,6 +2,7 @@
 using System.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
+using UsosMobile.Api;
 using UsosMobile.Api.Configuration;
 using UsosMobile.App.Localization;
 using UsosMobile.App.Modules;
@@ -71,6 +72,9 @@ public static class MauiProgram
 			usos = UsosOptionsReader.Read(secrets);
 		}
 		builder.Services.AddSingleton(usos);
+
+		// Klient USOS API: podpis OAuth, wspólny limit zapytań, HttpClient z IHttpClientFactory.
+		builder.Services.AddUsosApi();
 
 		// Baza SQLite w prywatnym katalogu aplikacji. Konstruktor MigrationRunner sprawdza numerację
 		// migracji od razu; same migracje biegną przy pierwszym użyciu bazy.
