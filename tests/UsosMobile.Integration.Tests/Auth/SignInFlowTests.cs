@@ -1,11 +1,10 @@
-using System.Net;
-using System.Text;
 using System.Text.Json.Serialization;
 using UsosMobile.Api.Auth;
 using UsosMobile.Api.Client;
 using UsosMobile.Api.Configuration;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Core.Auth;
+using UsosMobile.Integration.Tests.Fakes;
 
 namespace UsosMobile.Integration.Tests.Auth;
 
@@ -119,48 +118,6 @@ public class SignInFlowTests
             Stored = null;
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class SingleHandlerFactory(HttpMessageHandler handler) : IHttpClientFactory
-    {
-        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
-    }
-
-    // Fałszywy USOS: request_token, access_token (sprawdza verifier) i users/user (sprawdza access token).
-    private sealed class FakeUsosServer : HttpMessageHandler
-    {
-        public const string Verifier = "VERIFIER-123";
-        public const string AccessToken = "ACC-TOKEN";
-        public const string AccessSecret = "ACC-SECRET";
-
-        private volatile bool _revoked;
-
-        public void RevokeAccessToken() => _revoked = true;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var authorization = request.Headers.TryGetValues("Authorization", out var values) ? string.Join(",", values) : "";
-
-            var response = request.RequestUri!.AbsolutePath switch
-            {
-                "/services/oauth/request_token" =>
-                    Text(HttpStatusCode.OK, "oauth_token=REQ-TOKEN&oauth_token_secret=REQ-SECRET&oauth_callback_confirmed=true"),
-                "/services/oauth/access_token" when authorization.Contains($"oauth_verifier=\"{Verifier}\"", StringComparison.Ordinal)
-                    && authorization.Contains("oauth_token=\"REQ-TOKEN\"", StringComparison.Ordinal) =>
-                    Text(HttpStatusCode.OK, $"oauth_token={AccessToken}&oauth_token_secret={AccessSecret}"),
-                "/services/users/user" when !_revoked && authorization.Contains($"oauth_token=\"{AccessToken}\"", StringComparison.Ordinal) =>
-                    Json(HttpStatusCode.OK, """{"id": "123456", "first_name": "Jan"}"""),
-                _ => Json(HttpStatusCode.Unauthorized, """{"message": "Invalid token.", "error": "invalid_token"}"""),
-            };
-
-            return Task.FromResult(response);
-        }
-
-        private static HttpResponseMessage Text(HttpStatusCode status, string body) =>
-            new(status) { Content = new StringContent(body, Encoding.UTF8, "text/plain") };
-
-        private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
-            new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     }
 }
 
