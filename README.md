@@ -7,9 +7,11 @@ Nieoficjalna aplikacja mobilna dla studentów Politechniki Śląskiej, korzystaj
 plan zajęć, oceny i wyszukiwarka sal. Aplikacja na Androida, napisana w .NET 10 MAUI.
 Nie jest produktem uczelni ani twórców USOS.
 
-> Stan: szkielet aplikacji (etapy E1–E2). Są zakładki, ustawienia (motyw, kolory, język PL/EN),
-> konfiguracja USOS API, lokalna baza z migracjami oraz CI, dokumentacja i wydania APK w GitHub Actions.
-> Logowanie i dane z USOS jeszcze nie działają.
+> Stan: etapy E1–E3. Działa logowanie do USOS (przeglądarka albo PIN), dane konta w zakładce „Więcej”,
+> wylogowanie, ustawienia (motyw, kolory, język PL/EN), lokalna baza z migracjami oraz CI, dokumentacja
+> i wydania APK w GitHub Actions. Plan zajęć, oceny i wyszukiwarka sal są w przygotowaniu.
+>
+> Instalacja i obsługa: [przewodnik użytkownika](docs/user-guide.md).
 
 ## Wymagania
 
@@ -34,8 +36,9 @@ zarejestrowanego w jej panelu deweloperskim. `Id` musi być unikalne, a `Default
 uczelnię zaznaczoną na starcie (bez tego wpisu: pierwsza z listy). Błąd w którejkolwiek uczelni
 unieważnia całą konfigurację, a log wskazuje pole, np. `Usos:Universities[1]:ConsumerKey`.
 
-Bez tego pliku aplikacja buduje się i uruchamia, ale nie połączy się z USOS. W trybie Debug
-w oknie Output pojawi się ostrzeżenie „Brak poprawnej konfiguracji USOS” z listą błędów.
+Bez tego pliku aplikacja buduje się i uruchamia, ale nie połączy się z USOS: logowanie jest
+niedostępne, a ekran logowania mówi, że ta wersja nie ma klucza USOS. W trybie Debug w oknie Output
+pojawi się ostrzeżenie „Brak poprawnej konfiguracji USOS” z listą błędów.
 
 Klucz wbudowany w APK da się z niego wyodrębnić. To świadoma decyzja (aplikacja bez własnego
 serwera, do użytku prywatnego), więc nie używaj klucza współdzielonego z innymi projektami.
@@ -70,11 +73,25 @@ wydania są w [docs/ci.md](docs/ci.md).
 
 Strona dokumentacji: <https://olimo54323.github.io/USOS_mobile/> (budowana z katalogu `docs/`).
 
+- [Przewodnik użytkownika](docs/user-guide.md): instalacja, logowanie, zakładka „Więcej”,
+  wylogowanie i cofnięcie dostępu, bezpieczeństwo i prywatność.
 - [Architektura](docs/architecture.md): warstwy i projekty, moduły, przepływ danych, logowanie,
   dane lokalne, rejestr decyzji.
 - [Przewodnik dewelopera](docs/developer.md): struktura solucji, moduły, motywy, lokalizacja,
-  ustawienia, konfiguracja, baza i migracje, testy.
+  ustawienia, konfiguracja, klient USOS, logowanie, baza i migracje, testy.
 - [CI/CD](docs/ci.md): workflowy GitHub Actions, sekrety, keystore, wydanie nowej wersji.
+
+## Zastrzeżenia
+
+- USOS mobile to studencki projekt hobbystyczny. Nie jest oficjalną aplikacją Politechniki Śląskiej
+  ani twórców systemu USOS i nie jest przez nich wspierany.
+- Aplikacja jest udostępniana „tak jak jest”, na licencji MIT, bez żadnych gwarancji. W zakresie
+  dopuszczalnym przez prawo autor nie odpowiada za szkody wynikłe z jej używania, w tym za utratę
+  lub ujawnienie danych. Korzystasz z niej na własną odpowiedzialność.
+- Login i hasło wpisujesz tylko na stronie USOS. Aplikacja przechowuje jedynie token dostępu
+  w szyfrowanym magazynie telefonu (poza kopią zapasową) i łączy się wyłącznie z USOS API uczelni,
+  bez analityki i reklam. „Wyloguj” usuwa token z telefonu; dostęp po stronie USOS cofniesz na stronie
+  aplikacji w USOS API swojej uczelni (dla Politechniki Śląskiej: <https://usosapi.polsl.pl/apps/>).
 
 ## Licencja
 

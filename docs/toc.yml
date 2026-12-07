@@ -1,5 +1,7 @@
 - name: Start
   href: index.md
+- name: Przewodnik użytkownika
+  href: user-guide.md
 - name: Architektura
   href: architecture.md
 - name: Przewodnik dewelopera
@@ -8,3 +10,4 @@
   href: ci.md
 - name: Referencja API
   href: reference/
+  topicHref: reference/index.md

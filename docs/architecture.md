@@ -1,6 +1,6 @@
 # Architektura
 
-Dokument żywy: opisuje stan po etapie E1 (szkielet aplikacji) i kierunek dalszych etapów.
+Dokument żywy: opisuje stan po etapie E3 (klient USOS i logowanie) i kierunek dalszych etapów.
 Przy elementach widać, czy są **zrobione**, czy **planowane** (z etapem). Szczegóły kodu i przepisy
 „jak dodać” są w [przewodniku dewelopera](developer.md).
 
@@ -26,6 +26,11 @@ Elementy oznaczone *(niezweryfikowane)* wymagają sprawdzenia na żywym USOS API
 - Jedyny serwer to USOS API. Aplikacja nie ma własnego backendu. To świadoma decyzja: klucz konsumenta
   jest wbudowany w APK, czego dokumentacja USOS nie zaleca przy aplikacjach publicznych, ale dla aplikacji
   prywatnej lub studenckiej jest to akceptowalne.
+- **Ryzyko klucza w APK:** klucz i sekret konsumenta da się wyodrębnić z pliku APK. Pozwala to podszyć się
+  pod aplikację (np. na stronie zgody USOS), ale nie daje dostępu do niczyjego konta – do tego potrzebny
+  jest token użytkownika, który zostaje na jego telefonie. Ograniczenia: osobny klucz tylko dla tej
+  aplikacji, poza repozytorium (sekrety GitHub w wydaniach); przy nadużyciu klucz można unieważnić
+  w panelu deweloperskim USOS i wydać nową wersję.
 - Dane lokalne użytkownika (własne zajęcia, reguły ukrycia, ulubione sale, ustawienia) nie opuszczają
   telefonu, z wyjątkiem eksportu do kalendarza.
 
@@ -45,11 +50,11 @@ UsosMobile.Presentation   UsosMobile.Api      UsosMobile.Storage
 
 | Projekt | TFM | Odpowiedzialność | Nie zawiera |
 |---|---|---|---|
-| `Core` | `net10.0` | modele domenowe, abstrakcje, logika: ustawienia (zrobione); plan, parzystość, reguły, średnie, wolne sloty (planowane) | MAUI, HTTP, SQLite, JSON |
-| `Api` | `net10.0` | konfiguracja uczelni i klucza (zrobione); `UsosClient`, podpis OAuth1, DTO, mapowanie na Core, błędy USOS, limit równoległości (E3) | UI, cache |
+| `Core` | `net10.0` | modele domenowe, abstrakcje, logika: ustawienia, sesja i logowanie (`AuthService`), modele i interfejs danych USOS (zrobione); plan, parzystość, reguły, średnie, wolne sloty (planowane) | MAUI, HTTP, SQLite, JSON |
+| `Api` | `net10.0` | konfiguracja uczelni i klucza, `UsosClient`, podpis OAuth1, kroki logowania, DTO, mapowanie na Core, błędy USOS, limit równoległości (zrobione) | UI, cache |
 | `Storage` | `net10.0` | `AppDatabase`, migracje (zrobione); repozytoria cache i danych lokalnych (od E4) | logika biznesowa |
 | `Presentation` | `net10.0` | ViewModele, kontrakt modułów, interfejsy usług UI, motywy jako dane, lokalizacja | MAUI |
-| `App` | `net10.0-android` (+ `-ios` w E9) | powłoka Shell, moduły i strony, implementacje usług na MAUI (`Preferences`, zasoby, kolory, nawigacja) | logiki możliwej do przeniesienia niżej |
+| `App` | `net10.0-android` (+ `-ios` w E9) | powłoka Shell, moduły i strony, implementacje usług na MAUI (`Preferences`, `SecureStorage`, przeglądarka, zasoby, kolory, nawigacja), odbiór powrotu z logowania | logiki możliwej do przeniesienia niżej |
 | `*.Tests` | `net10.0` | xUnit v3: Core, Api, Presentation, Integration (Core + Api + Storage + Presentation na fałszywych usługach i pliku SQLite) | połączeń z siecią |
 
 **Projekt Presentation (D9).** ViewModele nie zależą od MAUI, więc testuje się je w xUnit bez emulatora.
@@ -70,17 +75,19 @@ public interface IFeatureModule
 
 public sealed record NavigationEntry(
     string Route, string TitleKey, Type PageType,
-    NavigationPlacement Placement,   // Tab (dolny pasek) albo More (lista w „Więcej”)
-    int Order, string? Icon = null);
+    NavigationPlacement Placement,   // Tab (dolny pasek), More (lista w „Więcej”) albo RouteOnly (sama trasa)
+    int Order, string? Icon = null,
+    bool RequiresSignIn = false);    // bez sesji pozycja jest nieaktywna
 ```
 
 - Lista modułów jest w jednym miejscu (`AppModules`). `ModuleCatalog` sprawdza ją przy starcie: unikalne
   `Id` i trasy, trasy bez `/`, od 1 do 5 zakładek.
 - `AppShell` buduje dolny pasek z pozycji `Tab`, a trasy pozycji `More` rejestruje w Shell. Strony tworzy
   DI, więc dostają zależności w konstruktorze.
-- **Zrobione:** `Timetable` (Plan), `Grades` (Oceny), `Rooms` (Sale), `More` (Więcej), `Settings` (Ustawienia).
-  Plan, Oceny i Sale mają na razie puste strony.
-- **Planowane:** `Auth` (E3), `People` (E6), „O aplikacji”.
+- **Zrobione:** `Timetable` (Plan), `Grades` (Oceny), `Rooms` (Sale), `More` (Więcej), `Settings` (Ustawienia),
+  `Auth` (ekran logowania, trasa `RouteOnly`). Plan, Oceny i Sale mają na razie puste strony i wymagają
+  logowania (`RequiresSignIn`).
+- **Planowane:** `People` (E6), „O aplikacji”.
 - Moduł nie odwołuje się do typów innego modułu. Przejścia (np. z planu do prowadzącego) idą przez
   trasy Shell z parametrami.
 
@@ -105,38 +112,55 @@ w aplikację, jeśli istnieje. Zawiera listę uczelni: `Id`, nazwę, adres USOS 
 domyślnie PolSl. Każda uczelnia wymaga osobnego klucza z jej panelu deweloperskiego. Odczyt
 z walidacją daje `UsosConfiguration` (opcje albo lista błędów); brak pliku nie zatrzymuje aplikacji.
 
-**Logowanie OAuth 1.0a (planowane, E3):**
+**Logowanie OAuth 1.0a (zrobione):**
 
 ```
-1. POST oauth/request_token  (oauth_callback = usosmobile://auth, scopes)
-2. WebAuthenticator → oauth/authorize?oauth_token=…  (przeglądarka systemowa)
-3. przekierowanie usosmobile://auth?oauth_token=…&oauth_verifier=…   (niezweryfikowane dla PolSl)
-   fallback: oauth_callback = oob → użytkownik przepisuje PIN
-4. POST oauth/access_token → token + sekret → SecureStorage
-5. kolejne zapytania podpisane HMAC-SHA1 (consumer key/secret + token/secret)
+1. POST oauth/request_token  (oauth_callback = io.github.olimo54323.usosmobile://auth, scopes)
+2. karta przeglądarki (Browser, Custom Tabs) → oauth/authorize?oauth_token=…
+3. przekierowanie io.github.olimo54323.usosmobile://auth?oauth_token=…&oauth_verifier=…
+   → WebAuthenticationCallbackActivity → BrowserAuthSession.Complete (tylko w pamięci)
+   tryb PIN: oauth_callback = oob → użytkownik przepisuje PIN ze strony USOS
+4. POST oauth/access_token → token + sekret → SecureStorage (jeden wpis JSON)
+5. kolejne zapytania podpisane HMAC-SHA1 (consumer key/secret + token/secret) w nagłówku Authorization
 ```
 
-- Bez tokenu albo po odpowiedzi 401 aplikacja pokazuje ekran „Zaloguj” z listą uczelni (domyślnie
-  PolSl) i przyciskiem logowania. Zakładki Plan, Oceny i Sale są wtedy nieaktywne, dostępna jest tylko
-  „Więcej”. Do sprawdzenia: `IsEnabled` zakładek Shell na Androidzie. Do decyzji: czy Sale (`tt/room`,
-  sam klucz konsumenta) mogą działać bez logowania.
-- Scope: `studies`, `grades`, `offline_access`, opcjonalnie `email`, `other_emails`, `photo`.
-- `offline_access` daje długotrwały token. Unieważniony token oznacza powrót do logowania bez utraty
-  danych lokalnych.
-- Podpis OAuth1 będzie testowany na wektorach z RFC 5849.
+- **Klasy:** `AuthService` (Core) trzyma jedną sesję, zapisuje ją w `ITokenStore` i zgłasza zmiany
+  (`SignedIn`, `SignedOut`, `Expired`). `UsosAuthenticator` (Api) wykonuje kroki 1 i 4. `SignInCoordinator`
+  (Presentation) łączy je z przeglądarką. `AuthGate` (Presentation) przy starcie wczytuje sesję, włącza
+  i wyłącza zakładki oraz przechodzi do ekranu logowania lub do aplikacji.
+- **Powrót z przeglądarki (D16).** Aktywność Androida odbiera adres powrotu i przekazuje go do
+  `BrowserAuthSession`, zanim okno aplikacji wróci na ekran. Powrót okna bez adresu (karta zamknięta) kończy
+  logowanie jako anulowane. Adres bez trwającego logowania albo z obcym schematem lub hostem jest
+  ignorowany, a `AuthService` sprawdza, czy `oauth_token` z adresu to request token rozpoczętego logowania.
+- Bez sesji zakładki Plan, Oceny i Sale są nieaktywne, a ekran logowania leży na stosie „Więcej”.
+  Po odpowiedzi 401 sesja jest usuwana (`AuthService.HandleUnauthorizedAsync`) i aplikacja wraca do
+  logowania bez utraty danych lokalnych. Do decyzji (E7): czy Sale (`tt/room`, sam klucz konsumenta) mogą
+  działać bez logowania.
+- **Scopes:** `studies|grades|offline_access|email|photo`. `offline_access` daje token bez wygasania po
+  2 godzinach. „Wyloguj” usuwa token z telefonu; dostęp po stronie USOS cofa się na stronie
+  `…/apps/` USOS API uczelni.
+- Podpis OAuth1 jest testowany na przykładach z RFC 5849 (§1.2 i baza podpisu z §3.4.1).
+
+**Dane z USOS (zrobione, bez cache):** `IUsosDataSource` (Core) z implementacją `UsosDataSource` (Api):
+profil użytkownika (`users/user`) i cykle dydaktyczne (`terms/terms_index`). Zapytanie podpisuje sesja
+z `AuthService`; odpowiedź 401 kończy sesję, a wyjątek idzie do wywołującego. Cache dojdzie w E4.
 
 ## 6. Dane lokalne
 
 | Miejsce | Zawartość | Stan |
 |---|---|---|
-| `Preferences` | ustawienia: motyw, preset kolorów, język | zrobione |
+| `Preferences` | ustawienia: motyw, preset kolorów, język, wybrana uczelnia | zrobione |
 | SQLite `schema_version` | wykonane migracje (wersja, opis, czas) | zrobione |
 | SQLite: cache per typ danych | odpowiedzi USOS zmapowane na modele, czas pobrania | E4+ |
 | SQLite `custom_activities` | własne zajęcia: tytuł, sala, typ, start i koniec, reguła powtarzania, zakres dat | E4 |
 | SQLite `hide_rules` | reguły ukrycia: zakres (termin, seria, typ zajęć przedmiotu, przedmiot), klucze, parzystość | E4 |
 | SQLite `favorite_rooms` | ulubione sale | E7 |
 | SQLite `calendar_export_map` | zajęcia → zdarzenia w kalendarzu telefonu (aktualizacja zamiast duplikatów) | E4 |
-| `SecureStorage` | token i sekret OAuth | E3 |
+| `SecureStorage` | sesja: uczelnia, token i sekret OAuth (jeden wpis JSON `usos.session`, wersja 1); klucz szyfrujący w Android Keystore | zrobione |
+
+**Kopia zapasowa Androida** pomija plik `SecureStorage` (reguły `auto_backup_rules.xml` do Androida 11
+i `data_extraction_rules.xml` od Androida 12). Przywrócony na innym telefonie zaszyfrowany wpis i tak
+nie dałby się odczytać; nieczytelny magazyn `AuthService` traktuje jak brak sesji i czyści.
 
 Zasady migracji:
 - migracja i jej wpis w `schema_version` idą w jednej transakcji;
@@ -196,6 +220,7 @@ Zasady migracji:
 | nowy preset kolorów | wpis w `ColorPresets` (z Material Theme Builder) + nazwa w obu plikach `.resx` |
 | nowy język | plik `Strings.<język>.resx`, wartość w `AppLanguage`, reguła w `LanguageResolver` |
 | zmiana schematu bazy | nowa migracja `IMigration` na końcu `StorageMigrations.All` |
+| nowa metoda USOS | DTO i wpis w `UsosJsonContext` (Api), model i metoda w `IUsosDataSource` (Core), fixture i test (przepis w przewodniku dewelopera) |
 | inna strategia średniej | nowa implementacja `IAverageStrategy` (E5) |
 | iOS | target `net10.0-ios` + implementacje platformowe (kalendarz: EventKit) i schemat URL (E9) |
 
@@ -218,3 +243,7 @@ Zasady migracji:
 | D13 | `sqlite-net-pcl` na SQLitePCLRaw 2.x z przypiętym natywnym SQLite 2.1.14 | luka CVE-2025-6965 w 2.1.11; 3.x ma niekompatybilne zmiany | SQLitePCLRaw 3.x, Microsoft.Data.Sqlite, LiteDB |
 | D14 | CI na `ubuntu-24.04` z workloadem `maui-android` | aplikacja tylko na Androida, który buduje się na Linuksie; przypięta wersja obrazu | `windows-latest`, `ubuntu-latest` (zmiana na 26.04) |
 | D15 | Wydania: tylko podpisany APK; bez testów UI (Appium) w CI | instalacja ręczna; AAB dopiero przy decyzji o Google Play | AAB od razu, Appium |
+| D16 | Własny odbiór powrotu z logowania (`BrowserAuthSession` + aktywność Androida), karta przez `Browser` | MAUI `WebAuthenticator` na telefonie z Chrome nie otwierał karty i czekał bez końca; `Browser` działał (tryb PIN) | `WebAuthenticator` |
+| D17 | Jedna sesja naraz; zmiana uczelni = wylogowanie i ponowne logowanie | prostszy stan i magazyn; studenci zwykle mają jedną uczelnię | kilka kont |
+| D18 | Tryb PIN (`oob`) jako druga droga logowania | działa, gdy powrót z przeglądarki zawiedzie | tylko adres powrotu |
+| D19 | Lista wydziałów przeniesiona do E7 (wyszukiwarka sal) | moduł `fac` nie ma listy wydziałów; potrzebna dopiero przy salach | E3 |

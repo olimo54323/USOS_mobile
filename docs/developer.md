@@ -1,6 +1,6 @@
 # Przewodnik dewelopera
 
-Stan na koniec etapu E1 (szkielet aplikacji). Wymagania, konfiguracja klucza USOS i komendy
+Stan na koniec etapu E3 (klient USOS i logowanie). Wymagania, konfiguracja klucza USOS i komendy
 budowania są w [README](../README.md).
 
 ## 1. Struktura solucji
@@ -8,16 +8,16 @@ budowania są w [README](../README.md).
 ```
 USOS_mobile.slnx
 ├─ src/
-│  ├─ UsosMobile.Core          domena i logika, bez MAUI, HTTP i SQLite (ustawienia)
-│  ├─ UsosMobile.Api           klient USOS API (na razie: konfiguracja uczelni i klucza)
+│  ├─ UsosMobile.Core          domena i logika, bez MAUI, HTTP i SQLite (ustawienia, sesja, modele USOS)
+│  ├─ UsosMobile.Api           klient USOS API: konfiguracja, podpis OAuth1, logowanie, dane użytkownika
 │  ├─ UsosMobile.Storage       SQLite: AppDatabase i migracje
-│  ├─ UsosMobile.Presentation  ViewModele, kontrakt modułów, interfejsy usług UI, motywy, lokalizacja
+│  ├─ UsosMobile.Presentation  ViewModele, kontrakt modułów, interfejsy usług UI, motywy, lokalizacja, logowanie
 │  └─ UsosMobile.App           aplikacja MAUI: strony, moduły, implementacje usług na MAUI
 └─ tests/
-   ├─ UsosMobile.Core.Tests          ustawienia
-   ├─ UsosMobile.Api.Tests           odczyt i walidacja konfiguracji USOS
-   ├─ UsosMobile.Presentation.Tests  katalog modułów, motywy, lokalizacja, ViewModele
-   └─ UsosMobile.Integration.Tests   baza i migracje na pliku tymczasowym, scenariusz e2e
+   ├─ UsosMobile.Core.Tests          ustawienia, sesja (AuthService, magazyn), teksty dwujęzyczne
+   ├─ UsosMobile.Api.Tests           konfiguracja, podpis OAuth1, klient, logowanie, dane (fixtures JSON)
+   ├─ UsosMobile.Presentation.Tests  katalog modułów, motywy, lokalizacja, logowanie, ViewModele
+   └─ UsosMobile.Integration.Tests   baza i migracje na pliku tymczasowym, scenariusze e2e na fałszywym USOS
 ```
 
 Zależności: `App → Presentation, Api, Storage → Core`. Projekty testowe odwołują się tylko do
@@ -33,6 +33,8 @@ interfejsem z `Presentation` lub `Core` i ma implementację w `App`:
 | `IThemeService` | `MauiThemeService` |
 | `ILocalizationService` | `LocalizationService` (Presentation) na `ResourceManager` z `Strings.resx` |
 | `INavigationService` | `ShellNavigationService` |
+| `ISecretStore` (Core) | `MauiSecretStore` na `SecureStorage` |
+| `IExternalBrowser` | `MauiExternalBrowser` na `Browser` i `BrowserAuthSession` |
 
 Wspólne ustawienia budowania są w `Directory.Build.props`: `Nullable`, `ImplicitUsings`
 i `TreatWarningsAsErrors`, więc każde ostrzeżenie przerywa build. Wersje pakietów są tylko
@@ -133,9 +135,64 @@ tylko jeśli istnieje. Odczytuje go `UsosOptionsReader` (Api):
   w pliku.
 
 `MauiProgram` rejestruje `UsosConfiguration` w DI i zapisuje wynik w logu (w Debug: okno Output).
-Brak konfiguracji nie zatrzymuje aplikacji.
+Brak konfiguracji nie zatrzymuje aplikacji; ekran logowania pokazuje wtedy, że logowanie jest niedostępne.
 
-## 7. Baza i migracje
+## 7. Klient USOS API
+
+`UsosClient.CallAsync<T>(baseUrl, method, arguments, credentials, responseType, ct)` (Api):
+- wysyła `POST {adres uczelni}services/{metoda}` z parametrami w ciele formularza i podpisem OAuth 1.0a
+  w nagłówku `Authorization` (`OAuthSigner`, HMAC-SHA1); sekrety służą tylko do podpisu;
+- wymaga HTTPS (inaczej `ArgumentException`);
+- czeka na wspólny limit równoczesnych zapytań (`UsosRequestLimiter`, 4);
+- odczytuje JSON przez kontekst generowany przy kompilacji (`UsosJsonContext`, nazwy `snake_case`
+  → właściwości C#), więc działa po przycinaniu kodu w Release;
+- błędy zamienia na `UsosApiException` z `Kind`: `Unauthorized` (401), `Forbidden` (403), `BadRequest`,
+  `RateLimited` (429), `Server` (5xx), `Network` (brak połączenia, limit czasu 30 s), `InvalidResponse`
+  (nieczytelna odpowiedź). Treść błędu USOS (`message`, `error`) trafia do `UsosMessage` i `UsosError`.
+
+`HttpClient` pochodzi z `IHttpClientFactory` (klient nazwany `UsosApi`). Usługi-singletony
+(`UsosAuthenticator`, `UsosDataSource`) tworzą `UsosClient` na każde wywołanie przez `UsosClientFactory`.
+
+**Dane dla zalogowanego użytkownika** daje `IUsosDataSource` (Core), implementacja `UsosDataSource` (Api):
+- `GetCurrentUserAsync` – `users/user` (`id|first_name|last_name|student_number`);
+- `GetTermsAsync(activeOnly)` – `terms/terms_index`.
+
+Zapytanie podpisuje bieżąca sesja z `AuthService` (bez sesji: `InvalidOperationException`). Odpowiedź 401
+kończy sesję przez `AuthService.HandleUnauthorizedAsync`, a wyjątek idzie dalej. Teksty dwujęzyczne USOS
+(`LangDict`) to `LocalizedText`; `Get(kod języka)` zwraca drugi język, gdy w wybranym tekst jest pusty.
+
+**Dodanie metody USOS:**
+1. Sprawdź metodę na stronie USOS API uczelni (`…/developers/api/services/…`): parametry, pola w `fields`
+   (podpola podaje się jawnie, np. `path[id|name]`), wymagane scopes.
+2. W Api dopisz rekord DTO (`Data/UsosDtos.cs`) i atrybut `[JsonSerializable]` w `UsosJsonContext`.
+3. W Core dodaj model i metodę w `IUsosDataSource` (z komentarzem XML – Core generuje dokumentację).
+4. W `UsosDataSource` wywołaj metodę przez prywatne `CallAsync` i przepisz DTO na model (daty przez
+   `DateOnly.TryParseExact`, błąd → `UsosErrorKind.InvalidResponse`).
+5. Dodaj przykładową odpowiedź do `tests/UsosMobile.Api.Tests/Fixtures/` i testy w `UsosDataSourceTests`
+   (zapytanie, mapowanie, brakujące pola).
+
+## 8. Logowanie i sesja
+
+- `AuthService` (Core): jedna sesja (`UsosSession`: uczelnia i `AccessToken`), logowanie
+  (`BeginSignInAsync`, `CompleteSignInAsync`), `SignOutAsync`, `HandleUnauthorizedAsync`; zdarzenie
+  `StateChanged` z powodem `SignedIn`, `SignedOut` albo `Expired`. Bez `ConfigureAwait(false)`, więc
+  zdarzenie przychodzi na wątku UI.
+- `SecretTokenStore` (Core) zapisuje sesję jako jeden wpis JSON w `ISecretStore` (na telefonie
+  `SecureStorage`). Nieczytelny wpis oznacza brak sesji.
+- `UsosAuthenticator` (Api): `oauth/request_token` (scopes `UsosAuthenticator.Scopes`) i
+  `oauth/access_token`; odpowiedzi tych metod są w formacie formularza, nie JSON.
+- `SignInCoordinator` (Presentation): logowanie z adresem powrotu (`AuthCallback.Url`) albo kodem PIN.
+  Błędy zwraca w `SignInResult`, a `LoginViewModel` pokazuje komunikat.
+- Powrót z przeglądarki: `MauiExternalBrowser` zaczyna oczekiwanie w `BrowserAuthSession` i otwiera kartę
+  przez `Browser`. `WebAuthenticationCallbackActivity` (Android) przekazuje adres do
+  `BrowserAuthSession.Complete`, a `App` zgłasza powrót okna (`AppResumed`), co bez adresu oznacza
+  zamkniętą kartę. Parametry z adresu są tylko w pamięci.
+- `AuthGate` (Presentation): zakładki z `RequiresSignIn` są aktywne tylko z sesją; bez sesji ekran
+  logowania (`//more/login`), po zalogowaniu pierwsza zakładka.
+- „Więcej” (`MoreViewModel`) pobiera profil raz na sesję przy wejściu na ekran; przy błędzie pokazuje
+  nazwę uczelni.
+
+## 9. Baza i migracje
 
 `AppDatabase` (Storage) to plik SQLite `usosmobile.db3` w katalogu danych aplikacji (biblioteka
 `sqlite-net-pcl`). Pierwsze `GetConnectionAsync()` doprowadza schemat do najnowszej wersji, a równoległe
@@ -164,7 +221,7 @@ nie została sprawdzona. Do tematu wracamy, gdy `sqlite-net-pcl` wyda wersję po
 Wymóg stron 16 KB (Google Play) jest spełniony w wydaniu v0.1.0. Sposób sprawdzenia opisuje
 [CI/CD](ci.md) (rozdział „Wymóg stron 16 KB”); powtórz go po zmianie pakietu z biblioteką natywną.
 
-## 8. Testy
+## 10. Testy
 
 ```powershell
 dotnet test --solution USOS_mobile.slnx
@@ -178,6 +235,12 @@ dotnet test --solution USOS_mobile.slnx
 - Testy bazy działają na pliku w katalogu tymczasowym, osobnym dla każdego testu.
 - `FirstRunScenarioTests` (Integration) symuluje pierwsze uruchomienie, zmianę ustawień i restart
   na prawdziwych klasach Core, Presentation, Storage i Api.
+- **Bez sieci:** testy Api używają `FakeHttpMessageHandler` (zapamiętuje zapytania, zwraca odpowiedzi
+  z testu) i odpowiedzi z `Fixtures/*.json`. Testy Integration mają `FakeUsosServer` – fałszywy USOS
+  z logowaniem, `users/user`, `terms/terms_index`, cofnięciem tokenu (401) i trybem bez sieci.
+- `SignInFlowTests` i `SignInScenarioTests` (Integration) sprawdzają logowanie, restart z zachowaniem
+  sesji, 401, zamknięcie karty i brak sieci na prawdziwych klasach logowania, danych i ViewModeli.
+  Przeglądarkę zastępuje atrapa podająca adres powrotu do `BrowserAuthSession`.
 
 **CI:** każdy push i pull request do `main` uruchamia w GitHub Actions build Release i wszystkie testy
 (workflow CI). W podsumowaniu przebiegu są artefakty `wyniki-testow` (raporty TRX) i `usosmobile-debug-apk`
@@ -194,3 +257,15 @@ nie są tak sprawdzane.
 3. Zamknięcie aplikacji (usunięcie z ostatnich) i ponowne uruchomienie: ustawienia zachowane.
 4. Motyw „Systemowy” i przełączenie trybu ciemnego w Androidzie: aplikacja zmienia motyw.
 5. Okno Output: wpis o konfiguracji USOS (informacja albo ostrzeżenie, zależnie od pliku sekretów).
+
+**Scenariusz ręczny logowania** (telefon; emulator Pixel 5 API 34 pada przy pierwszym uruchomieniu Chrome),
+do powtórzenia przy zmianach logowania lub „Więcej”:
+1. Świeża instalacja: „Niezalogowany”, Plan, Oceny i Sale wyszarzone, ekran logowania.
+2. „Zaloguj” → zgoda w karcie Chrome → powrót: zakładki aktywne, w „Więcej” imię i nazwisko, numer albumu
+   i uczelnia.
+3. Język angielski: „Student ID …”.
+4. Restart aplikacji: nadal zalogowany.
+5. Tryb samolotowy i restart: sama nazwa uczelni, bez awarii; po włączeniu sieci dane wracają.
+6. „Wyloguj” z potwierdzeniem; restart: nadal niezalogowany.
+7. „Zaloguj” i strzałka wstecz w karcie: kółko znika, bez komunikatu.
+8. Logowanie kodem PIN.
