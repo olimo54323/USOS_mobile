@@ -18,10 +18,11 @@
     <ScrollView>
         <VerticalStackLayout>
 
-            <!-- Blok 1: konto (imię, nazwisko i numer albumu dochodzą z danymi użytkownika). -->
+            <!-- Blok 1: konto (imię i nazwisko, pod spodem numer albumu i uczelnia). -->
             <VerticalStackLayout Padding="16,16" Spacing="4">
                 <Label Text="{loc:Translate More_Account}" Style="{StaticResource SectionHeader}" />
                 <Label Text="{Binding AccountTitle}" FontSize="18" />
+                <Label Text="{Binding AccountDetail}" IsVisible="{Binding HasAccountDetail}" FontSize="14" />
             </VerticalStackLayout>
 
             <BoxView Style="{StaticResource Divider}" />

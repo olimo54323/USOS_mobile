@@ -148,6 +148,10 @@
     <value>Czy na pewno się wylogować? Dane z USOS będą niedostępne do ponownego zalogowania.</value>
     <comment>Pytanie w oknie potwierdzenia</comment>
   </data>
+  <data name="More_StudentNumber" xml:space="preserve">
+    <value>Nr albumu {0}</value>
+    <comment>Blok konta; {0} – numer albumu</comment>
+  </data>
   <data name="Common_Yes" xml:space="preserve">
     <value>Tak</value>
     <comment>Przycisk potwierdzenia</comment>

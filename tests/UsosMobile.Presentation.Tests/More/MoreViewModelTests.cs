@@ -1,5 +1,6 @@
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Modularity;
 using UsosMobile.Presentation.More;
@@ -17,6 +18,7 @@ public class MoreViewModelTests
     private readonly FakeLocalizationService _localization = new();
     private readonly FakeNavigationService _navigation = new();
     private readonly InMemoryTokenStore _store = new();
+    private readonly FakeUsosDataSource _data = new();
     private readonly AuthService _auth;
 
     public MoreViewModelTests()
@@ -34,7 +36,8 @@ public class MoreViewModelTests
             _localization,
             _navigation,
             _auth,
-            new FakeUniversityDirectory());
+            new FakeUniversityDirectory(),
+            _data);
 
     private async Task SignInAsync()
     {
@@ -148,6 +151,131 @@ public class MoreViewModelTests
         Assert.False(_auth.IsSignedIn);
         Assert.Null(_store.Stored);
         Assert.True(vm.IsGuest);
+    }
+
+    [Fact]
+    public async Task Profil_PoPobraniu_ImieNazwiskoNumerAlbumuIUczelnia()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal("Jan Kowalski", vm.AccountTitle);
+        Assert.Equal("pl:More_StudentNumber · Politechnika Śląska w Gliwicach", vm.AccountDetail);
+        Assert.True(vm.HasAccountDetail);
+    }
+
+    [Fact]
+    public async Task Profil_BezNumeruAlbumu_SamaUczelnia()
+    {
+        _data.Profile = new UserProfile("1", "Anna", "Nowak", null);
+        await SignInAsync();
+        var vm = CreateViewModel();
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal("Anna Nowak", vm.AccountTitle);
+        Assert.Equal("Politechnika Śląska w Gliwicach", vm.AccountDetail);
+    }
+
+    [Fact]
+    public async Task Profil_Gosc_NieWysylaZapytania()
+    {
+        var vm = CreateViewModel();
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, _data.CallCount);
+        Assert.Equal("pl:More_Guest", vm.AccountTitle);
+        Assert.False(vm.HasAccountDetail);
+    }
+
+    [Fact]
+    public async Task Profil_PobieranyRazNaSesje()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _data.CallCount);
+    }
+
+    [Fact]
+    public async Task Profil_DrugieWywolanieWTrakciePobrania_BezDrugiegoZapytania()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+        _data.Pending = new TaskCompletionSource();
+
+        var first = vm.LoadProfileCommand.ExecuteAsync(null);
+        var second = vm.LoadProfileCommand.ExecuteAsync(null);
+        _data.Pending.SetResult();
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, _data.CallCount);
+        Assert.Equal("Jan Kowalski", vm.AccountTitle);
+    }
+
+    [Fact]
+    public async Task Profil_Blad_ZostajeUczelniaAKolejnaProbaPobiera()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+        _data.Error = new HttpRequestException("brak sieci");
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal("Politechnika Śląska w Gliwicach", vm.AccountTitle);
+        Assert.False(vm.HasAccountDetail);
+
+        _data.Error = null;
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _data.CallCount);
+        Assert.Equal("Jan Kowalski", vm.AccountTitle);
+    }
+
+    [Fact]
+    public async Task Profil_PoWylogowaniuIPonownymZalogowaniu_PobieranyOdNowa()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        await _auth.SignOutAsync();
+
+        Assert.Equal("pl:More_Guest", vm.AccountTitle);
+        Assert.False(vm.HasAccountDetail);
+
+        await _auth.CompleteSignInAsync(
+            new AuthorizationRequest("polsl", "REQ-TOKEN", "REQ-SECRET", FakeAuthorizationFlow.AuthorizeUrl),
+            "VERIFIER",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("Politechnika Śląska w Gliwicach", vm.AccountTitle);
+
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _data.CallCount);
+        Assert.Equal("Jan Kowalski", vm.AccountTitle);
+    }
+
+    [Fact]
+    public async Task Profil_ZmianaJezyka_OdswiezaNumerAlbumu()
+    {
+        await SignInAsync();
+        var vm = CreateViewModel();
+        await vm.LoadProfileCommand.ExecuteAsync(null);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        _localization.SetLanguage(AppLanguage.English);
+
+        Assert.StartsWith("en:More_StudentNumber", vm.AccountDetail);
+        Assert.Contains(nameof(MoreViewModel.AccountDetail), changed);
     }
 
     [Fact]

@@ -81,12 +81,13 @@ public static class MauiProgram
 		builder.Services.AddUsosApi();
 
 		// Logowanie: sesja w SecureStorage (szyfrowana kluczem z Android Keystore) → SecretTokenStore (Core)
-		// → AuthService; strona zgody USOS w przeglądarce przez WebAuthenticator (powrót: AuthCallback.Url).
+		// → AuthService; strona zgody USOS w karcie przeglądarki, powrót (AuthCallback.Url) odbiera
+		// WebAuthenticationCallbackActivity i przekazuje do BrowserAuthSession (tylko w pamięci).
 		builder.Services.AddSingleton(SecureStorage.Default);
 		builder.Services.AddSingleton<ISecretStore, MauiSecretStore>();
 		builder.Services.AddSingleton<ITokenStore, SecretTokenStore>();
 		builder.Services.AddSingleton<AuthService>();
-		builder.Services.AddSingleton(WebAuthenticator.Default);
+		builder.Services.AddSingleton<BrowserAuthSession>();
 		builder.Services.AddSingleton(Browser.Default);
 		builder.Services.AddSingleton<IExternalBrowser, MauiExternalBrowser>();
 		builder.Services.AddSingleton<SignInCoordinator>();

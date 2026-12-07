@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using UsosMobile.Api.Data;
 
 namespace UsosMobile.Api.Client;
 
@@ -14,6 +15,8 @@ internal sealed record UsosErrorResponse(string? Message, string? Error);
 /// <remarks>Każdy nowy rekord odpowiedzi USOS dopisz tu atrybutem <see cref="JsonSerializableAttribute"/>.</remarks>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(UsosErrorResponse))]
+[JsonSerializable(typeof(UserDto))]
+[JsonSerializable(typeof(List<TermDto>))]
 internal sealed partial class UsosJsonContext : JsonSerializerContext
 {
 }

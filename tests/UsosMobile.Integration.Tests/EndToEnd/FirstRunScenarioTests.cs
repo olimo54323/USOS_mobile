@@ -51,7 +51,7 @@ public sealed class FirstRunScenarioTests : IAsyncDisposable
                 new FakeModule("settings", MoreEntry("settings", order: 10)),
             ]);
             SettingsViewModel = new SettingsViewModel(Settings, Theme, Localization);
-            MoreViewModel = new MoreViewModel(Catalog, Localization, Navigation, Auth, new FakeUniversityDirectory());
+            MoreViewModel = new MoreViewModel(Catalog, Localization, Navigation, Auth, new FakeUniversityDirectory(), new UnusedUsosDataSource());
         }
 
         // Gość: scenariusz nie loguje się do USOS (logowanie sprawdza SignInFlowTests).

@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
@@ -14,8 +16,10 @@ namespace UsosMobile.Presentation.More;
 /// <see cref="NavigationPlacement.More"/> (środek) i logowanie/wylogowanie (dół).
 /// </summary>
 /// <remarks>
-/// Bez sesji pozycje z <see cref="NavigationEntry.RequiresSignIn"/> są nieaktywne, a blok konta pokazuje
-/// „Niezalogowany”. Singleton – z tego samego powodu co <c>SettingsViewModel</c> (subskrypcje języka i logowania).
+/// <para>Bez sesji pozycje z <see cref="NavigationEntry.RequiresSignIn"/> są nieaktywne, a blok konta pokazuje
+/// „Niezalogowany”. Singleton – z tego samego powodu co <c>SettingsViewModel</c> (subskrypcje języka i logowania).</para>
+/// <para>Imię, nazwisko i numer albumu pobiera <see cref="LoadProfileCommand"/> raz na sesję. Do czasu pobrania
+/// (albo gdy się nie uda, np. bez sieci) blok konta pokazuje samą nazwę uczelni.</para>
 /// </remarks>
 public sealed class MoreViewModel : ObservableObject
 {
@@ -23,6 +27,12 @@ public sealed class MoreViewModel : ObservableObject
     private readonly INavigationService _navigation;
     private readonly AuthService _auth;
     private readonly IUniversityDirectory _universities;
+    private readonly IUsosDataSource _data;
+
+    // Profil należy do sesji, dla której go pobrano; _requestedFor chroni przed drugim pobraniem w trakcie pierwszego.
+    private UserProfile? _profile;
+    private UsosSession? _profileSession;
+    private UsosSession? _requestedFor;
 
     /// <summary>Tworzy listę z pozycji katalogu modułów i stan konta.</summary>
     public MoreViewModel(
@@ -30,18 +40,21 @@ public sealed class MoreViewModel : ObservableObject
         ILocalizationService localization,
         INavigationService navigation,
         AuthService auth,
-        IUniversityDirectory universities)
+        IUniversityDirectory universities,
+        IUsosDataSource data)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(localization);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(universities);
+        ArgumentNullException.ThrowIfNull(data);
 
         _localization = localization;
         _navigation = navigation;
         _auth = auth;
         _universities = universities;
+        _data = data;
 
         Items = catalog.MoreEntries
             .Select(entry => new MoreItem(entry.Route, entry.TitleKey, localization[entry.TitleKey], entry.RequiresSignIn))
@@ -50,6 +63,7 @@ public sealed class MoreViewModel : ObservableObject
         OpenCommand = new AsyncRelayCommand<MoreItem>(OpenAsync);
         SignInCommand = new AsyncRelayCommand(() => _navigation.GoToAsync(AuthRoutes.Login));
         SignOutCommand = new AsyncRelayCommand(SignOutAsync);
+        LoadProfileCommand = new AsyncRelayCommand(LoadProfileAsync);
 
         RefreshAccess();
 
@@ -66,12 +80,39 @@ public sealed class MoreViewModel : ObservableObject
     /// <summary>Odwrotność <see cref="IsSignedIn"/> – widoczność przycisku „Zaloguj się” bez konwertera w XAML.</summary>
     public bool IsGuest => !_auth.IsSignedIn;
 
-    /// <summary>Tekst bloku konta: nazwa uczelni po zalogowaniu, „Niezalogowany” bez sesji.</summary>
+    /// <summary>
+    /// Pierwszy wiersz bloku konta: imię i nazwisko po pobraniu profilu, wcześniej nazwa uczelni,
+    /// „Niezalogowany” bez sesji.
+    /// </summary>
     public string AccountTitle =>
-        _auth.Session is { } session
-            ? _universities.Universities.FirstOrDefault(u => string.Equals(u.Id, session.UniversityId, StringComparison.OrdinalIgnoreCase))?.Name
-              ?? session.UniversityId
-            : _localization["More_Guest"];
+        _auth.Session is null ? _localization["More_Guest"]
+        : CurrentProfile is { } profile ? profile.FullName
+        : UniversityName;
+
+    /// <summary>
+    /// Drugi wiersz bloku konta (tylko z pobranym profilem): „Nr albumu … · uczelnia” albo sama uczelnia,
+    /// gdy USOS nie podał numeru albumu.
+    /// </summary>
+    public string AccountDetail
+    {
+        get
+        {
+            if (CurrentProfile is not { } profile)
+            {
+                return "";
+            }
+
+            return profile.StudentNumber is { } number
+                ? string.Format(CultureInfo.CurrentCulture, _localization["More_StudentNumber"], number) + " · " + UniversityName
+                : UniversityName;
+        }
+    }
+
+    /// <summary>Czy drugi wiersz bloku konta jest widoczny.</summary>
+    public bool HasAccountDetail => AccountDetail.Length > 0;
+
+    /// <summary>Pobiera imię, nazwisko i numer albumu (raz na sesję; błąd zostawia samą nazwę uczelni).</summary>
+    public IAsyncRelayCommand LoadProfileCommand { get; }
 
     /// <summary>Otwiera ekran pozycji (tylko aktywnej).</summary>
     public IAsyncRelayCommand<MoreItem> OpenCommand { get; }
@@ -99,6 +140,49 @@ public sealed class MoreViewModel : ObservableObject
         }
     }
 
+    // Profil tylko dla bieżącej sesji – po wylogowaniu lub zalogowaniu na inne konto stary nie jest pokazywany.
+    private UserProfile? CurrentProfile =>
+        _profile is not null && _auth.Session is { } session && session.Equals(_profileSession) ? _profile : null;
+
+    private string UniversityName =>
+        _auth.Session is { } session
+            ? _universities.Universities.FirstOrDefault(u => string.Equals(u.Id, session.UniversityId, StringComparison.OrdinalIgnoreCase))?.Name
+              ?? session.UniversityId
+            : "";
+
+    private async Task LoadProfileAsync()
+    {
+        var session = _auth.Session;
+        if (session is null || session.Equals(_profileSession) || session.Equals(_requestedFor))
+        {
+            return;
+        }
+
+        _requestedFor = session;
+        try
+        {
+            var profile = await _data.GetCurrentUserAsync();
+            if (session.Equals(_requestedFor))
+            {
+                _profile = profile;
+                _profileSession = session;
+                RefreshAccount();
+            }
+        }
+        catch (Exception)
+        {
+            // Brak sieci, błąd USOS albo wygaśnięcie sesji (to obsługuje AuthService): blok konta zostaje
+            // z nazwą uczelni, a kolejne wejście na ekran spróbuje ponownie.
+        }
+        finally
+        {
+            if (session.Equals(_requestedFor))
+            {
+                _requestedFor = null;
+            }
+        }
+    }
+
     private void RefreshAccess()
     {
         foreach (var item in Items)
@@ -108,10 +192,24 @@ public sealed class MoreViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(IsGuest));
-        OnPropertyChanged(nameof(AccountTitle));
+        RefreshAccount();
     }
 
-    private void OnAuthStateChanged(object? sender, AuthStateChangedEventArgs e) => RefreshAccess();
+    private void RefreshAccount()
+    {
+        OnPropertyChanged(nameof(AccountTitle));
+        OnPropertyChanged(nameof(AccountDetail));
+        OnPropertyChanged(nameof(HasAccountDetail));
+    }
+
+    private void OnAuthStateChanged(object? sender, AuthStateChangedEventArgs e)
+    {
+        // Każda zmiana sesji unieważnia pobrany profil i trwające pobieranie.
+        _profile = null;
+        _profileSession = null;
+        _requestedFor = null;
+        RefreshAccess();
+    }
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -120,7 +218,7 @@ public sealed class MoreViewModel : ObservableObject
             item.Title = _localization[item.TitleKey];
         }
 
-        OnPropertyChanged(nameof(AccountTitle));
+        RefreshAccount();
     }
 }
 

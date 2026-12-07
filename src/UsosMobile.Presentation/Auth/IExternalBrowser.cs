@@ -1,6 +1,6 @@
 namespace UsosMobile.Presentation.Auth;
 
-/// <summary>Przeglądarka do logowania na stronie USOS (w aplikacji: MAUI <c>WebAuthenticator</c> i <c>Browser</c>).</summary>
+/// <summary>Przeglądarka do logowania na stronie USOS (w aplikacji: MAUI <c>Browser</c> i <see cref="BrowserAuthSession"/>).</summary>
 public interface IExternalBrowser
 {
     /// <summary>

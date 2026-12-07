@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
 using UsosMobile.Presentation.Navigation;
@@ -100,6 +101,16 @@ internal sealed class FakeUniversityDirectory : IUniversityDirectory
         [new("polsl", "Politechnika Śląska w Gliwicach")];
 
     public string? DefaultUniversityId => "polsl";
+}
+
+// Dane z USOS, o które scenariusz nie powinien pytać (scenariusze bez sieci i bez sesji).
+internal sealed class UnusedUsosDataSource : IUsosDataSource
+{
+    public Task<UserProfile> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
+
+    public Task<IReadOnlyList<AcademicTerm>> GetTermsAsync(bool activeOnly, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
 }
 
 // Moduł testowy z podanymi pozycjami nawigacji; niczego nie rejestruje.

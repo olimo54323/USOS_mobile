@@ -1,0 +1,26 @@
+[
+  {
+    "id": "2024/2025-L",
+    "name": {
+      "pl": "Semestr letni 2024/2025",
+      "en": "Summer semester 2024/2025"
+    },
+    "start_date": "2025-02-24",
+    "end_date": "2025-06-15",
+    "finish_date": "2025-09-30",
+    "order_key": 20250224,
+    "is_active": false
+  },
+  {
+    "id": "2025/2026-Z",
+    "name": {
+      "pl": "Semestr zimowy 2025/2026",
+      "en": null
+    },
+    "start_date": "2025-10-01",
+    "end_date": "2026-02-01",
+    "finish_date": "2026-02-23",
+    "order_key": 20251001,
+    "is_active": true
+  }
+]

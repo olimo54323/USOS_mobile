@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using UsosMobile.Api.Auth;
 using UsosMobile.Api.Client;
 using UsosMobile.Api.Configuration;
+using UsosMobile.Api.Data;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Usos;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Api.Tests.OAuth;
 
@@ -299,6 +301,8 @@ public class UsosClientTests
     {
         using var provider = new ServiceCollection()
             .AddSingleton(UsosConfiguration.Invalid(["brak pliku sekretów"]))
+            .AddSingleton<ITokenStore, EmptyTokenStore>()
+            .AddSingleton<AuthService>()
             .AddUsosApi()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
@@ -308,5 +312,16 @@ public class UsosClientTests
         Assert.IsType<UsosAuthenticator>(provider.GetRequiredService<IUsosAuthorizationFlow>());
         Assert.False(provider.GetRequiredService<IUniversityDirectory>().IsConfigured);
         Assert.Same(provider.GetRequiredService<UsosRequestLimiter>(), provider.GetRequiredService<UsosRequestLimiter>());
+        Assert.IsType<UsosDataSource>(provider.GetRequiredService<IUsosDataSource>());
+    }
+
+    // Magazyn sesji do testu kontenera (w aplikacji: SecretTokenStore na SecureStorage).
+    private sealed class EmptyTokenStore : ITokenStore
+    {
+        public Task<UsosSession?> LoadAsync() => Task.FromResult<UsosSession?>(null);
+
+        public Task SaveAsync(UsosSession session) => Task.CompletedTask;
+
+        public Task ClearAsync() => Task.CompletedTask;
     }
 }

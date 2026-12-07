@@ -114,6 +114,9 @@
   <data name="More_SignOutQuestion" xml:space="preserve">
     <value>Are you sure you want to sign out? USOS data will be unavailable until you sign in again.</value>
   </data>
+  <data name="More_StudentNumber" xml:space="preserve">
+    <value>Student ID {0}</value>
+  </data>
   <data name="Common_Yes" xml:space="preserve">
     <value>Yes</value>
   </data>

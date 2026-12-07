@@ -28,9 +28,7 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
     private const string OutOfBand = "oob";
 
     private readonly UsosConfiguration _configuration;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly OAuthSigner _signer;
-    private readonly UsosRequestLimiter _limiter;
+    private readonly UsosClientFactory _clients;
 
     /// <summary>Tworzy obiekt logowania.</summary>
     /// <param name="configuration">Konfiguracja USOS (uczelnie i klucze konsumenta).</param>
@@ -49,9 +47,7 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
         ArgumentNullException.ThrowIfNull(limiter);
 
         _configuration = configuration;
-        _httpClientFactory = httpClientFactory;
-        _signer = signer;
-        _limiter = limiter;
+        _clients = new UsosClientFactory(httpClientFactory, signer, limiter);
     }
 
     /// <inheritdoc />
@@ -63,7 +59,7 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
         var university = FindUniversity(universityId);
 
         // Zapytanie podpisane samym kluczem konsumenta (bez tokenu); oauth_callback jest parametrem protokołu.
-        var body = await CreateClient().SendFormAsync(
+        var body = await _clients.Create().SendFormAsync(
             university.BaseUrl,
             RequestTokenMethod,
             [new("scopes", Scopes)],
@@ -94,7 +90,7 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
         var university = FindUniversity(request.UniversityId);
 
         // Wymiana podpisana kluczem konsumenta i tymczasowym tokenem (z jego sekretem).
-        var body = await CreateClient().SendFormAsync(
+        var body = await _clients.Create().SendFormAsync(
             university.BaseUrl,
             AccessTokenMethod,
             [],
@@ -111,9 +107,6 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
             Required(values, "oauth_token", AccessTokenMethod),
             Required(values, "oauth_token_secret", AccessTokenMethod));
     }
-
-    private UsosClient CreateClient() =>
-        new(_httpClientFactory.CreateClient(UsosApiServiceCollectionExtensions.HttpClientName), _signer, _limiter);
 
     // Celowo bez UsosOptions.Find: ta wraca do uczelni domyślnej, a logowanie na inną uczelnię niż wybrana
     // byłoby mylące.
