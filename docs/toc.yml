@@ -1,0 +1,8 @@
+- name: Start
+  href: index.md
+- name: Architektura
+  href: architecture.md
+- name: Przewodnik dewelopera
+  href: developer.md
+- name: Referencja API
+  href: reference/

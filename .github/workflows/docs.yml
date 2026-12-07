@@ -1,0 +1,65 @@
+# Strona dokumentacji (markdown z docs/ + referencja API UsosMobile.Core z komentarzy XML) budowana przez DocFX
+# i publikowana na GitHub Pages (wzorzec: GeoBench-Projekt).
+# Wymaga jednorazowo: Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Dokumentacja
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'src/UsosMobile.Core/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Jedna publikacja naraz; rozpoczętej nie przerywamy, żeby strona nie została w połowie aktualizacji.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: DocFX
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      # SDK z global.json dla biblioteki; .NET 8 jako środowisko uruchomieniowe narzędzia DocFX.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: '8.0.x'
+
+      # Publikacja kopiuje do jednego katalogu bibliotekę, jej plik XML i zależności, z których DocFX czyta typy.
+      # Core to zwykły net10.0 – workload MAUI nie jest potrzebny.
+      - name: Biblioteka UsosMobile.Core
+        run: dotnet publish src/UsosMobile.Core/UsosMobile.Core.csproj -c Release -o src/UsosMobile.Core/bin/docfx
+
+      - name: Instalacja DocFX
+        run: dotnet tool update -g docfx
+
+      - name: Budowa strony
+        run: docfx docs/docfx.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/_site
+
+  deploy:
+    name: GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

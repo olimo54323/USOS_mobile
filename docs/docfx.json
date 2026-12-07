@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../src/UsosMobile.Core/bin/docfx",
+          "files": [ "UsosMobile.Core.dll" ]
+        }
+      ],
+      "dest": "reference",
+      "namespaceLayout": "flattened",
+      "memberLayout": "samePage"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [ "*.md", "toc.yml", "reference/**.yml", "reference/**.md" ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [ "images/**" ]
+      }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern" ],
+    "globalMetadata": {
+      "_appName": "USOS mobile",
+      "_appTitle": "USOS mobile",
+      "_appFooter": "USOS mobile – nieoficjalna aplikacja USOS dla studentów Politechniki Śląskiej",
+      "_enableSearch": true
+    }
+  }
+}
