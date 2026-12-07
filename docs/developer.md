@@ -161,7 +161,8 @@ wywołanie spróbuje ponownie.
 do 2.1.14 (pinning przechodni). Ostatni `bundle_green` (2.1.11) ciągnie natywny SQLite z luką
 CVE-2025-6965. Linia SQLitePCLRaw 3.x ma niekompatybilne zmiany, a jej zgodność z `sqlite-net-pcl`
 nie została sprawdzona. Do tematu wracamy, gdy `sqlite-net-pcl` wyda wersję pod 3.x.
-Do sprawdzenia na zbudowanym APK: wyrównanie `libe_sqlite3.so` do stron 16 KB (wymóg Google Play).
+Wymóg stron 16 KB (Google Play) jest spełniony w wydaniu v0.1.0. Sposób sprawdzenia opisuje
+[CI/CD](ci.md) (rozdział „Wymóg stron 16 KB”); powtórz go po zmianie pakietu z biblioteką natywną.
 
 ## 8. Testy
 
@@ -177,6 +178,11 @@ dotnet test --solution USOS_mobile.slnx
 - Testy bazy działają na pliku w katalogu tymczasowym, osobnym dla każdego testu.
 - `FirstRunScenarioTests` (Integration) symuluje pierwsze uruchomienie, zmianę ustawień i restart
   na prawdziwych klasach Core, Presentation, Storage i Api.
+
+**CI:** każdy push i pull request do `main` uruchamia w GitHub Actions build Release i wszystkie testy
+(workflow CI). W podsumowaniu przebiegu są artefakty `wyniki-testow` (raporty TRX) i `usosmobile-debug-apk`
+(APK do instalacji na emulatorze lub telefonie). Pull request łączymy dopiero przy zielonym CI.
+Workflowy, sekrety i wydania opisuje [CI/CD](ci.md).
 
 **Kontener DI** sprawdza sama aplikacja: w Debug `MauiProgram` włącza `ValidateOnBuild` i `ValidateScopes`,
 więc brakująca rejestracja zatrzymuje start z czytelnym wyjątkiem. Rejestracje przez fabrykę (lambda)

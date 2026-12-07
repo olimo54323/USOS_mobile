@@ -1,11 +1,15 @@
 # USOS_mobile
 
+[![CI](https://github.com/olimo54323/USOS_mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/olimo54323/USOS_mobile/actions/workflows/ci.yml)
+[![Dokumentacja](https://github.com/olimo54323/USOS_mobile/actions/workflows/docs.yml/badge.svg)](https://olimo54323.github.io/USOS_mobile/)
+
 Nieoficjalna aplikacja mobilna dla studentów Politechniki Śląskiej, korzystająca z USOS API:
 plan zajęć, oceny i wyszukiwarka sal. Aplikacja na Androida, napisana w .NET 10 MAUI.
 Nie jest produktem uczelni ani twórców USOS.
 
-> Stan: szkielet aplikacji (etap E1). Są zakładki, ustawienia (motyw, kolory, język PL/EN),
-> konfiguracja USOS API i lokalna baza z migracjami. Logowanie i dane z USOS jeszcze nie działają.
+> Stan: szkielet aplikacji (etapy E1–E2). Są zakładki, ustawienia (motyw, kolory, język PL/EN),
+> konfiguracja USOS API, lokalna baza z migracjami oraz CI, dokumentacja i wydania APK w GitHub Actions.
+> Logowanie i dane z USOS jeszcze nie działają.
 
 ## Wymagania
 
@@ -56,10 +60,21 @@ Z wiersza poleceń, przy uruchomionym emulatorze:
 dotnet build src/UsosMobile.App/UsosMobile.App.csproj -t:Run -f net10.0-android
 ```
 
+## Wydania
+
+Podpisane pliki APK do instalacji są w [Releases](https://github.com/olimo54323/USOS_mobile/releases).
+Tworzy je workflow Wydanie po wypchnięciu tagu `vX.Y.Z`; konfiguracja (sekrety, keystore) i procedura
+wydania są w [docs/ci.md](docs/ci.md).
+
 ## Dokumentacja
 
+Strona dokumentacji: <https://olimo54323.github.io/USOS_mobile/> (budowana z katalogu `docs/`).
+
+- [Architektura](docs/architecture.md): warstwy i projekty, moduły, przepływ danych, logowanie,
+  dane lokalne, rejestr decyzji.
 - [Przewodnik dewelopera](docs/developer.md): struktura solucji, moduły, motywy, lokalizacja,
   ustawienia, konfiguracja, baza i migracje, testy.
+- [CI/CD](docs/ci.md): workflowy GitHub Actions, sekrety, keystore, wydanie nowej wersji.
 
 ## Licencja
 

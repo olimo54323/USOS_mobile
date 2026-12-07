@@ -4,5 +4,7 @@
   href: architecture.md
 - name: Przewodnik dewelopera
   href: developer.md
+- name: CI/CD
+  href: ci.md
 - name: Referencja API
   href: reference/

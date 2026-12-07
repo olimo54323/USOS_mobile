@@ -16,7 +16,8 @@ uczelni ani twórców USOS.
 
 Gotowy jest szkielet aplikacji: zakładki, ustawienia (motyw jasny, ciemny lub systemowy, trzy zestawy
 kolorów, język polski lub angielski z przełączaniem w locie), konfiguracja dostępu do USOS API, lokalna
-baza z migracjami oraz CI w GitHub Actions. Logowanie do USOS i dane z USOS są w przygotowaniu.
+baza z migracjami, a także CI, ta strona i podpisane wydania APK w GitHub Actions. Logowanie do USOS
+i dane z USOS są w przygotowaniu.
 
 ## Dokumentacja
 
@@ -24,6 +25,7 @@ baza z migracjami oraz CI w GitHub Actions. Logowanie do USOS i dane z USOS są 
 |---|---|---|
 | [Architektura](architecture.md) | dewelopera | warstwy i projekty, moduły, przepływ danych, logowanie, dane lokalne, algorytmy, decyzje |
 | [Przewodnik dewelopera](developer.md) | dewelopera | struktura solucji, moduły, motywy, lokalizacja, ustawienia, konfiguracja USOS, migracje, testy; przepisy „jak dodać” |
+| [CI/CD](ci.md) | dewelopera | workflowy GitHub Actions, sekrety i keystore, wydanie nowej wersji, wymóg stron 16 KB |
 | [Referencja API](reference/) | dewelopera | typy i metody `UsosMobile.Core` wygenerowane z komentarzy XML |
 
 ## Kod i wydania
