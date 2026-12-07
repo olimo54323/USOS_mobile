@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
 using System.Resources;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Authentication;
 using Microsoft.Maui.Storage;
 using UsosMobile.Api;
 using UsosMobile.Api.Configuration;
@@ -10,7 +12,9 @@ using UsosMobile.App.Navigation;
 using UsosMobile.App.Services;
 using UsosMobile.App.Theming;
 using UsosMobile.Core.Abstractions;
+using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
+using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
 using UsosMobile.Presentation.Navigation;
@@ -75,6 +79,17 @@ public static class MauiProgram
 
 		// Klient USOS API: podpis OAuth, wspólny limit zapytań, HttpClient z IHttpClientFactory.
 		builder.Services.AddUsosApi();
+
+		// Logowanie: sesja w SecureStorage (szyfrowana kluczem z Android Keystore) → SecretTokenStore (Core)
+		// → AuthService; strona zgody USOS w przeglądarce przez WebAuthenticator (powrót: AuthCallback.Url).
+		builder.Services.AddSingleton(SecureStorage.Default);
+		builder.Services.AddSingleton<ISecretStore, MauiSecretStore>();
+		builder.Services.AddSingleton<ITokenStore, SecretTokenStore>();
+		builder.Services.AddSingleton<AuthService>();
+		builder.Services.AddSingleton(WebAuthenticator.Default);
+		builder.Services.AddSingleton(Browser.Default);
+		builder.Services.AddSingleton<IExternalBrowser, MauiExternalBrowser>();
+		builder.Services.AddSingleton<SignInCoordinator>();
 
 		// Baza SQLite w prywatnym katalogu aplikacji. Konstruktor MigrationRunner sprawdza numerację
 		// migracji od razu; same migracje biegną przy pierwszym użyciu bazy.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kopia zapasowa i przeniesienie na nowy telefon od Androida 12 (android:dataExtractionRules).
+     Te same wykluczenia co w auto_backup_rules.xml (Android do 11): bez pliku SecureStorage. -->
+<data-extraction-rules>
+	<cloud-backup>
+		<exclude domain="sharedpref" path="io.github.olimo54323.usosmobile.microsoft.maui.essentials.preferences.xml" />
+	</cloud-backup>
+	<device-transfer>
+		<exclude domain="sharedpref" path="io.github.olimo54323.usosmobile.microsoft.maui.essentials.preferences.xml" />
+	</device-transfer>
+</data-extraction-rules>

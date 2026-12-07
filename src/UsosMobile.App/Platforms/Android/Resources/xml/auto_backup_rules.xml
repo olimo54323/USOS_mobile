@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kopia zapasowa Androida do 11 (android:fullBackupContent). Same wykluczenia: wszystko inne
+     (ustawienia, baza) trafia do kopii. Plik SecureStorage jest zaszyfrowany kluczem z Android Keystore,
+     którego kopia nie przenosi – na nowym telefonie nie dałby się odczytać. Nazwa pakietu wpisana
+     dosłownie: ${applicationId} działa tylko w AndroidManifest.xml, nie w plikach res/xml. -->
+<full-backup-content>
+	<exclude domain="sharedpref" path="io.github.olimo54323.usosmobile.microsoft.maui.essentials.preferences.xml" />
+</full-backup-content>

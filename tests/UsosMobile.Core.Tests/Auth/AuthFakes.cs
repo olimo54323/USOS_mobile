@@ -40,6 +40,23 @@ internal sealed class InMemoryTokenStore : ITokenStore
     }
 }
 
+// Zaszyfrowany magazyn tekstu w pamięci (zamiast SecureStorage).
+internal sealed class InMemorySecretStore : ISecretStore
+{
+    public Dictionary<string, string> Values { get; } = new();
+
+    public Task<string?> GetAsync(string key) =>
+        Task.FromResult(Values.TryGetValue(key, out var value) ? value : null);
+
+    public Task SetAsync(string key, string value)
+    {
+        Values[key] = value;
+        return Task.CompletedTask;
+    }
+
+    public void Remove(string key) => Values.Remove(key);
+}
+
 // Fałszywe logowanie: stały request token, access token; zapamiętuje wywołania.
 internal sealed class FakeAuthorizationFlow : IUsosAuthorizationFlow
 {
