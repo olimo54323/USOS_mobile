@@ -1,0 +1,81 @@
+# Budowanie i testy przy każdym pushu i pull requeście do main (wzorzec: GeoBench-Projekt).
+# Linux, bo aplikacja jest tylko na Androida, a MAUI Android buduje się na Linuksie.
+# Plik sekretów USOS nie jest potrzebny: aplikacja buduje się bez niego, a testy nie łączą się z siecią.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build, testy i debug APK
+    # Wersja przypięta zamiast ubuntu-latest: obraz „latest” przechodzi na 26.04, a jego zestaw JDK
+    # i Android SDK nie jest jeszcze sprawdzony. 24.04 ma JDK 17 i platformy Android 35–37.
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      # Wersja SDK z global.json – ta sama co lokalnie.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Microsoft OpenJDK 17 – wersja podana w instrukcji instalacji .NET MAUI dla Androida.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '17'
+
+      - name: Workload MAUI Android
+        run: dotnet workload install maui-android
+
+      - name: Przywrócenie pakietów
+        run: dotnet restore USOS_mobile.slnx
+
+      - name: Build (Release)
+        run: dotnet build USOS_mobile.slnx -c Release --no-restore
+
+      # Tryb Microsoft.Testing.Platform (global.json): opcje raportu idą wprost do programów testowych.
+      # --report-xunit-trx to raport TRX wbudowany w xUnit v3 (bez dodatkowego pakietu).
+      - name: Testy
+        run: >
+          dotnet test --solution USOS_mobile.slnx -c Release --no-build
+          --report-xunit-trx
+          --results-directory ${{ github.workspace }}/TestResults
+
+      - name: Wyniki testów
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wyniki-testow
+          path: TestResults
+          if-no-files-found: ignore
+
+      # Debug APK do zainstalowania z artefaktu (podpisany kluczem debug). EmbedAssembliesIntoApk:
+      # domyślnie Debug wgrywa biblioteki osobno (Fast Deployment), a APK z artefaktu musi działać samodzielnie.
+      - name: Debug APK
+        run: >
+          dotnet build src/UsosMobile.App/UsosMobile.App.csproj -f net10.0-android -c Debug
+          -p:AndroidBuildApplicationPackage=true
+          -p:EmbedAssembliesIntoApk=true
+
+      - name: Artefakt APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: usosmobile-debug-apk
+          path: src/UsosMobile.App/bin/Debug/net10.0-android/*-Signed.apk
+          if-no-files-found: error
