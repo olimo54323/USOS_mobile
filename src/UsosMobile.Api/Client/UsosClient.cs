@@ -56,11 +56,30 @@ public sealed class UsosClient
         JsonTypeInfo<T> responseType,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(responseType);
+
+        var body = await SendFormAsync(baseUrl, method, arguments, credentials, null, cancellationToken)
+            .ConfigureAwait(false);
+        return Deserialize(body, method, responseType);
+    }
+
+    /// <summary>
+    /// Wysyła podpisane zapytanie i zwraca treść odpowiedzi bez odczytu JSON (np. form-encoded z metod
+    /// <c>oauth/*</c>). Ten sam wymóg HTTPS, limit zapytań i obsługa błędów co w <see cref="CallAsync"/>.
+    /// </summary>
+    /// <param name="extraOAuthParameters">Dodatkowe parametry protokołu, np. <c>oauth_callback</c>, <c>oauth_verifier</c>.</param>
+    internal async Task<string> SendFormAsync(
+        Uri baseUrl,
+        string method,
+        IEnumerable<KeyValuePair<string, string>> arguments,
+        OAuthCredentials credentials,
+        IEnumerable<KeyValuePair<string, string>>? extraOAuthParameters,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(baseUrl);
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(responseType);
 
         // Token i podpis po zwykłym HTTP mógłby przechwycić każdy w tej samej sieci.
         if (baseUrl.Scheme != Uri.UriSchemeHttps)
@@ -74,8 +93,8 @@ public sealed class UsosClient
         await _limiter.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var body = await SendAsync(url, method, parameters, credentials, cancellationToken).ConfigureAwait(false);
-            return Deserialize(body, method, responseType);
+            return await SendAsync(url, method, parameters, credentials, extraOAuthParameters, cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -88,10 +107,11 @@ public sealed class UsosClient
         string method,
         List<KeyValuePair<string, string>> parameters,
         OAuthCredentials credentials,
+        IEnumerable<KeyValuePair<string, string>>? extraOAuthParameters,
         CancellationToken cancellationToken)
     {
         // Podpis liczony z tych samych (niezakodowanych) parametrów, które idą w ciele formularza.
-        var oauth = _signer.CreateOAuthParameters("POST", url, parameters, credentials);
+        var oauth = _signer.CreateOAuthParameters("POST", url, parameters, credentials, extraOAuthParameters);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {

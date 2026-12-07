@@ -1,6 +1,9 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using UsosMobile.Api.Auth;
 using UsosMobile.Api.Client;
+using UsosMobile.Api.Configuration;
+using UsosMobile.Core.Auth;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Api.Tests.OAuth;
 
@@ -295,12 +298,14 @@ public class UsosClientTests
     public void AddUsosApi_KlientDostepnyZKontenera_LimitWspolny()
     {
         using var provider = new ServiceCollection()
+            .AddSingleton(UsosConfiguration.Invalid(["brak pliku sekretów"]))
             .AddUsosApi()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         var client = provider.GetRequiredService<UsosClient>();
 
         Assert.NotNull(client);
+        Assert.IsType<UsosAuthenticator>(provider.GetRequiredService<IUsosAuthorizationFlow>());
         Assert.Same(provider.GetRequiredService<UsosRequestLimiter>(), provider.GetRequiredService<UsosRequestLimiter>());
     }
 }
