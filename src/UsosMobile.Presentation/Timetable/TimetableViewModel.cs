@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Timetable;
+using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Settings;
 
@@ -29,7 +30,11 @@ public sealed class TimetableViewModel : ObservableObject
     private readonly ILocalizationService _localization;
     private readonly SemesterParitySettings _paritySettings;
     private readonly TimeProvider _time;
+    private readonly IExternalBrowser _browser;
     private readonly HashSet<UsosParitySignal> _signals = [];
+    private TimetableItemViewModel? _selectedItem;
+    private bool _isMenuOpen;
+    private bool _isParityDetailsOpen;
 
     private CancellationTokenSource? _loadCancellation;
     private CachedWeek? _week;
@@ -49,22 +54,26 @@ public sealed class TimetableViewModel : ObservableObject
     /// <param name="auth">Sesja (wylogowanie czyści ekran).</param>
     /// <param name="localization">Teksty i bieżący język.</param>
     /// <param name="settings">Magazyn ustawień (parzystość semestru).</param>
+    /// <param name="browser">Przeglądarka (strona zajęć w USOSweb).</param>
     /// <param name="time">Zegar; domyślnie systemowy.</param>
     public TimetableViewModel(
         ITimetableRepository repository,
         AuthService auth,
         ILocalizationService localization,
         ISettingsStore settings,
+        IExternalBrowser browser,
         TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(localization);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(browser);
 
         _repository = repository;
         _auth = auth;
         _localization = localization;
+        _browser = browser;
         _paritySettings = new SemesterParitySettings(settings);
         _time = time ?? TimeProvider.System;
 
@@ -90,6 +99,17 @@ public sealed class TimetableViewModel : ObservableObject
         ShowWeekCommand = new RelayCommand(() => SetMode(TimetableViewMode.Week));
         ShowDayCommand = new RelayCommand(() => SetMode(TimetableViewMode.Day));
         SelectDayCommand = new RelayCommand<DateOnly>(SelectDay);
+        OpenItemCommand = new RelayCommand<TimetableItemViewModel>(item => SelectedItem = item);
+        CloseDetailsCommand = new RelayCommand(() => SelectedItem = null);
+        OpenInUsosCommand = new AsyncRelayCommand(OpenInUsosAsync);
+        ToggleMenuCommand = new RelayCommand(() => IsMenuOpen = !IsMenuOpen);
+        CloseMenuCommand = new RelayCommand(() => IsMenuOpen = false);
+        ShowParityDetailsCommand = new RelayCommand(() =>
+        {
+            IsMenuOpen = false;
+            IsParityDetailsOpen = true;
+        });
+        CloseParityDetailsCommand = new RelayCommand(() => IsParityDetailsOpen = false);
 
         _localization.PropertyChanged += OnLanguageChanged;
         _auth.StateChanged += OnAuthStateChanged;
@@ -189,6 +209,9 @@ public sealed class TimetableViewModel : ObservableObject
     /// </summary>
     public bool CanChangeParity => ParitySource != ParitySource.Usos;
 
+    /// <summary>Odwrotność <see cref="CanChangeParity"/> – widoczność objaśnienia <see cref="ParityLockedText"/>.</summary>
+    public bool IsParityLocked => !CanChangeParity;
+
     /// <summary>Objaśnienie, dlaczego ustawienie parzystości nie działa.</summary>
     public string ParityLockedText => _localization["Timetable_ParitySetting_LockedByUsos"];
 
@@ -199,8 +222,17 @@ public sealed class TimetableViewModel : ObservableObject
     public bool IsLoading
     {
         get => _isLoading;
-        private set => SetProperty(ref _isLoading, value);
+        private set
+        {
+            if (SetProperty(ref _isLoading, value))
+            {
+                OnPropertyChanged(nameof(IsPlaceholderVisible));
+            }
+        }
     }
+
+    /// <summary>Czy pokazać zaślepkę ładowania: trwa ładowanie, a planu tego tygodnia jeszcze nie ma.</summary>
+    public bool IsPlaceholderVisible => _isLoading && _week is null;
 
     /// <summary>Czy odświeżenie się nie udało, a pokazany jest plan z bazy.</summary>
     public bool IsOffline => _offlineSince.HasValue;
@@ -253,7 +285,94 @@ public sealed class TimetableViewModel : ObservableObject
     /// <summary>Widok wybranego dnia pokazywanego tygodnia.</summary>
     public IRelayCommand<DateOnly> SelectDayCommand { get; }
 
+    /// <summary>Zajęcia pokazane w szczegółach albo <see langword="null"/>, gdy szczegóły są zamknięte.</summary>
+    public TimetableItemViewModel? SelectedItem
+    {
+        get => _selectedItem;
+        private set
+        {
+            if (SetProperty(ref _selectedItem, value))
+            {
+                OnPropertyChanged(nameof(IsDetailsOpen));
+            }
+        }
+    }
+
+    /// <summary>Czy otwarte są szczegóły zajęć.</summary>
+    public bool IsDetailsOpen => _selectedItem is not null;
+
+    /// <summary>Otwiera szczegóły zajęć (dotknięcie bloku).</summary>
+    public IRelayCommand<TimetableItemViewModel> OpenItemCommand { get; }
+
+    /// <summary>Zamyka szczegóły zajęć.</summary>
+    public IRelayCommand CloseDetailsCommand { get; }
+
+    /// <summary>Otwiera stronę wybranych zajęć w USOSweb w przeglądarce.</summary>
+    public IAsyncRelayCommand OpenInUsosCommand { get; }
+
+    /// <summary>Czy otwarty jest dymek pod ikoną informacji.</summary>
+    public bool IsMenuOpen
+    {
+        get => _isMenuOpen;
+        private set => SetProperty(ref _isMenuOpen, value);
+    }
+
+    /// <summary>Czy otwarte jest okienko szczegółów tygodnia, semestru i parzystości.</summary>
+    public bool IsParityDetailsOpen
+    {
+        get => _isParityDetailsOpen;
+        private set => SetProperty(ref _isParityDetailsOpen, value);
+    }
+
+    /// <summary>Otwiera lub zamyka dymek pod ikoną informacji.</summary>
+    public IRelayCommand ToggleMenuCommand { get; }
+
+    /// <summary>Zamyka dymek (dotknięcie poza nim).</summary>
+    public IRelayCommand CloseMenuCommand { get; }
+
+    /// <summary>Zamyka dymek i otwiera okienko szczegółów („Szczegóły”).</summary>
+    public IRelayCommand ShowParityDetailsCommand { get; }
+
+    /// <summary>Zamyka okienko szczegółów.</summary>
+    public IRelayCommand CloseParityDetailsCommand { get; }
+
+    /// <summary>Semestr pokazywanego tygodnia, np. „semestr zimowy 2026/27, od 1 października”.</summary>
+    public string SemesterText
+    {
+        get
+        {
+            var semester = _semesterWeek.Semester;
+            return string.Format(
+                Culture,
+                _localization[semester.Season == SemesterSeason.Winter ? "Timetable_SemesterWinter" : "Timetable_SemesterSummer"],
+                $"{semester.AcademicYear}/{(semester.AcademicYear + 1) % 100:00}",
+                semester.FirstDay.ToString("d MMMM", Culture));
+        }
+    }
+
+    /// <summary>Skąd parzystość i jak ją wyznaczono – objaśnienie zależne od <see cref="ParitySource"/>.</summary>
+    public string ParityExplanationText => _localization[ParitySource switch
+    {
+        ParitySource.Usos => "Timetable_ParityExplain_Usos",
+        ParitySource.Manual => "Timetable_ParityExplain_Manual",
+        _ => "Timetable_ParityExplain_Default",
+    }];
+
+    /// <summary>Do czego służy parzystość w aplikacji.</summary>
+    public string ParityMeaningText => _localization["Timetable_ParityMeaning"];
+
+    /// <summary>Bieżąca chwila w czasie lokalnym (linia „teraz” na planie).</summary>
+    public DateTime Now => _time.GetLocalNow().DateTime;
+
     private DateOnly Today => DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+
+    private async Task OpenInUsosAsync()
+    {
+        if (_selectedItem?.Url is { } url)
+        {
+            await _browser.OpenAsync(url, CancellationToken.None);
+        }
+    }
 
     private int Step => IsDayMode ? 1 : 7;
 
@@ -380,6 +499,7 @@ public sealed class TimetableViewModel : ObservableObject
 
         Items = CreateItems();
         RefreshView();
+        OnPropertyChanged(nameof(IsPlaceholderVisible));
     }
 
     private IReadOnlyList<TimetableItemViewModel> CreateItems() =>
@@ -460,7 +580,10 @@ public sealed class TimetableViewModel : ObservableObject
         OnPropertyChanged(nameof(Parity));
         OnPropertyChanged(nameof(ParitySource));
         OnPropertyChanged(nameof(ParitySourceText));
+        OnPropertyChanged(nameof(ParityExplanationText));
+        OnPropertyChanged(nameof(SemesterText));
         OnPropertyChanged(nameof(CanChangeParity));
+        OnPropertyChanged(nameof(IsParityLocked));
         OnPropertyChanged(nameof(DateRangeText));
         OnPropertyChanged(nameof(Header));
         SyncParityOptions();
@@ -480,6 +603,9 @@ public sealed class TimetableViewModel : ObservableObject
             // Plan należy do sesji: po wylogowaniu nic z niego nie zostaje na ekranie ani w pamięci.
             _loadCancellation?.Cancel();
             _signals.Clear();
+            SelectedItem = null;
+            IsMenuOpen = false;
+            IsParityDetailsOpen = false;
             HasError = false;
             IsLoading = false;
             SetOffline(null);
@@ -495,9 +621,16 @@ public sealed class TimetableViewModel : ObservableObject
         }
 
         Items = CreateItems();
+        // Otwarte szczegóły dostają teksty w nowym języku (te same zajęcia, nowy blok).
+        if (_selectedItem is { } selected)
+        {
+            SelectedItem = new TimetableItemViewModel(selected.Activity, _localization);
+        }
+
         RefreshView();
         OnPropertyChanged(nameof(OfflineMessage));
         OnPropertyChanged(nameof(ErrorMessage));
         OnPropertyChanged(nameof(ParityLockedText));
+        OnPropertyChanged(nameof(ParityMeaningText));
     }
 }

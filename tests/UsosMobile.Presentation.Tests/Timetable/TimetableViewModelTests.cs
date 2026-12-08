@@ -20,6 +20,7 @@ public class TimetableViewModelTests
     private readonly InMemorySettingsStore _settings = new();
     private readonly InMemoryTokenStore _tokens = new();
     private readonly ManualTimeProvider _time = new(Now);
+    private readonly FakeExternalBrowser _browser = new();
     private readonly AuthService _auth;
 
     public TimetableViewModelTests()
@@ -31,7 +32,7 @@ public class TimetableViewModelTests
     {
         await _tokens.SaveAsync(new UsosSession("polsl", new AccessToken("T", "S")));
         await _auth.InitializeAsync();
-        return new TimetableViewModel(_repository, _auth, _localization, _settings, _time);
+        return new TimetableViewModel(_repository, _auth, _localization, _settings, _browser, _time);
     }
 
     private static TimetableActivity Lecture(DateOnly monday, string course = "Platforma .NET") =>
@@ -233,7 +234,7 @@ public class TimetableViewModelTests
         Assert.Equal(new[] { false, false, true }, vm.ParityOptions.Select(o => o.IsSelected));
 
         // Nowy ViewModel (restart aplikacji) czyta zapisane ustawienie.
-        var restarted = new TimetableViewModel(_repository, _auth, _localization, _settings, _time);
+        var restarted = new TimetableViewModel(_repository, _auth, _localization, _settings, _browser, _time);
         Assert.Equal(ParitySource.Manual, restarted.ParitySource);
     }
 
@@ -316,5 +317,176 @@ public class TimetableViewModelTests
 
         Assert.True(vm.IsWeekMode);
         Assert.Equal(5, vm.Layout.Days.Count);
+    }
+
+    [Fact]
+    public async Task Szczegoly_OtwarcieIZamkniecie()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+        var item = Assert.Single(vm.Items);
+
+        vm.OpenItemCommand.Execute(item);
+
+        Assert.Same(item, vm.SelectedItem);
+        Assert.True(vm.IsDetailsOpen);
+
+        vm.CloseDetailsCommand.Execute(null);
+
+        Assert.Null(vm.SelectedItem);
+        Assert.False(vm.IsDetailsOpen);
+    }
+
+    [Fact]
+    public async Task OtworzWUsos_StronaZajecWPrzegladarce()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek) with { Url = "https://usosweb.polsl.pl/zajecia/100" }];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+        await vm.OpenInUsosCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { new Uri("https://usosweb.polsl.pl/zajecia/100") }, _browser.Opened);
+    }
+
+    [Fact]
+    public async Task OtworzWUsos_BezAdresuAlboBezSzczegolow_Nic()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        await vm.OpenInUsosCommand.ExecuteAsync(null);
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+        await vm.OpenInUsosCommand.ExecuteAsync(null);
+
+        Assert.Empty(_browser.Opened);
+    }
+
+    [Fact]
+    public async Task Szczegoly_ZmianaJezyka_TeSameZajeciaWNowymJezyku()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+
+        _localization.SetLanguage(AppLanguage.English);
+
+        Assert.True(vm.IsDetailsOpen);
+        Assert.Equal("Platforma .NET (EN)", vm.SelectedItem!.Title);
+    }
+
+    [Fact]
+    public async Task Szczegoly_WylogowanieZamyka()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+
+        await _auth.SignOutAsync();
+
+        Assert.False(vm.IsDetailsOpen);
+    }
+
+    [Fact]
+    public async Task Dymek_SzczegolyZamykajaDymekIOtwierajaOkienko()
+    {
+        var vm = await CreateAsync();
+
+        vm.ToggleMenuCommand.Execute(null);
+        Assert.True(vm.IsMenuOpen);
+
+        vm.ShowParityDetailsCommand.Execute(null);
+        Assert.False(vm.IsMenuOpen);
+        Assert.True(vm.IsParityDetailsOpen);
+
+        vm.CloseParityDetailsCommand.Execute(null);
+        Assert.False(vm.IsParityDetailsOpen);
+
+        // Drugie dotknięcie ikony zamyka dymek; dotknięcie poza nim też.
+        vm.ToggleMenuCommand.Execute(null);
+        vm.ToggleMenuCommand.Execute(null);
+        Assert.False(vm.IsMenuOpen);
+        vm.ToggleMenuCommand.Execute(null);
+        vm.CloseMenuCommand.Execute(null);
+        Assert.False(vm.IsMenuOpen);
+    }
+
+    [Fact]
+    public async Task Okienko_WylogowanieZamyka()
+    {
+        var vm = await CreateAsync();
+        vm.ToggleMenuCommand.Execute(null);
+        vm.ShowParityDetailsCommand.Execute(null);
+
+        await _auth.SignOutAsync();
+
+        Assert.False(vm.IsMenuOpen);
+        Assert.False(vm.IsParityDetailsOpen);
+    }
+
+    [Fact]
+    public async Task Okienko_ObjasnienieZaleznieOdZrodla()
+    {
+        var vm = await CreateAsync();
+
+        Assert.Equal("pl:Timetable_ParityExplain_Default", vm.ParityExplanationText);
+        Assert.False(vm.IsParityLocked);
+
+        vm.ParityOptions[2].IsSelected = true;
+        Assert.Equal("pl:Timetable_ParityExplain_Manual", vm.ParityExplanationText);
+
+        _repository.Usos[ThisWeek] = [OddLab(ThisWeek)];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal("pl:Timetable_ParityExplain_Usos", vm.ParityExplanationText);
+        Assert.True(vm.IsParityLocked);
+        Assert.Equal("pl:Timetable_ParityMeaning", vm.ParityMeaningText);
+    }
+
+    [Fact]
+    public async Task Okienko_SemestrZRokiemIPierwszymDniem()
+    {
+        _localization.Texts["Timetable_SemesterWinter"] = "zimowy {0} od {1}";
+        _localization.Texts["Timetable_SemesterSummer"] = "letni {0} od {1}";
+        var vm = await CreateAsync();
+
+        Assert.Equal("zimowy 2026/27 od 1 października", vm.SemesterText);
+
+        // 1.03.2027 – semestr letni tego samego roku akademickiego.
+        _time.Now = new DateTimeOffset(2027, 3, 3, 8, 0, 0, TimeSpan.Zero);
+        await vm.TodayCommand.ExecuteAsync(null);
+
+        Assert.Equal("letni 2026/27 od 1 marca", vm.SemesterText);
+    }
+
+    [Fact]
+    public async Task Zaslepka_TylkoPrzyLadowaniuBezPlanu()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        _repository.RefreshGate = new TaskCompletionSource();
+        var vm = await CreateAsync();
+
+        var loading = vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsPlaceholderVisible);
+
+        _repository.RefreshGate.SetResult();
+        await loading;
+
+        Assert.False(vm.IsPlaceholderVisible);
+
+        // Odświeżenie z planem w pamięci – bez zaślepki (plan zostaje na ekranie).
+        _repository.RefreshGate = new TaskCompletionSource();
+        var refreshing = vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsLoading);
+        Assert.False(vm.IsPlaceholderVisible);
+
+        _repository.RefreshGate.SetResult();
+        await refreshing;
     }
 }

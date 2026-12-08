@@ -174,4 +174,55 @@
   <data name="Timetable_Building" xml:space="preserve">
     <value>bldg. {0}</value>
   </data>
+  <data name="Timetable_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Timetable_Week" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Timetable_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Timetable_Parity" xml:space="preserve">
+    <value>Week parity</value>
+  </data>
+  <data name="Timetable_Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Timetable_OpenInUsos" xml:space="preserve">
+    <value>Open in USOSweb</value>
+  </data>
+  <data name="Timetable_SwipeUpHint" xml:space="preserve">
+    <value>Swipe up to see more</value>
+  </data>
+  <data name="Timetable_Info" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Timetable_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Timetable_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Timetable_SemesterWinter" xml:space="preserve">
+    <value>Winter semester {0}, from {1}</value>
+  </data>
+  <data name="Timetable_SemesterSummer" xml:space="preserve">
+    <value>Summer semester {0}, from {1}</value>
+  </data>
+  <data name="Timetable_ParityExplain_Usos" xml:space="preserve">
+    <value>Your timetable has classes held every two weeks (in odd or even weeks) – they determine which weeks of this semester are even.</value>
+  </data>
+  <data name="Timetable_ParityExplain_Manual" xml:space="preserve">
+    <value>Week parity comes from your setting for this semester, because the timetable has no classes held every two weeks.</value>
+  </data>
+  <data name="Timetable_ParityExplain_Default" xml:space="preserve">
+    <value>The timetable has no classes held every two weeks, so the default applies: week 1 is the week of the first working day from 1 October or 1 March, and it is odd.</value>
+  </data>
+  <data name="Timetable_ParityMeaning" xml:space="preserve">
+    <value>Week parity is shown in the timetable header; it will also be used for hiding classes and for your own fortnightly classes. Dates of USOS classes are always set by USOS.</value>
+  </data>
+  <data name="Timetable_ParitySettingHeader" xml:space="preserve">
+    <value>Setting for this semester</value>
+  </data>
 </root>

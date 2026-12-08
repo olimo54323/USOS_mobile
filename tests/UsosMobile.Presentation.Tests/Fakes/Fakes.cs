@@ -34,7 +34,10 @@ internal sealed class FakeLocalizationService : ILocalizationService
 
     public string CurrentLanguageCode { get; private set; } = "pl";
 
-    public string this[string key] => $"{CurrentLanguageCode}:{key}";
+    // Teksty ustawione przez test (np. z miejscami {0}); pozostałe klucze – „język:klucz”.
+    public Dictionary<string, string> Texts { get; } = new();
+
+    public string this[string key] => Texts.TryGetValue(key, out var text) ? text : $"{CurrentLanguageCode}:{key}";
 
     public void SetLanguage(AppLanguage language)
     {

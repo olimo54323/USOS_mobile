@@ -24,6 +24,14 @@ public sealed class TimetableItemViewModel
         Title = activity.CourseName?.Get(language) is { Length: > 0 } course ? course : activity.Name.Get(language);
         Details = BuildDetails(activity, language, localization);
         TimeRange = string.Create(CultureInfo.InvariantCulture, $"{activity.Start:H:mm}–{activity.End:H:mm}");
+        DateText = activity.Start.ToString("dddd, d MMMM", CultureOf(language));
+        ClassTypeText = activity.ClassTypeName?.Get(language) is { Length: > 0 } typeName ? typeName : activity.ClassTypeId ?? "";
+        GroupText = activity.GroupNumber is { Length: > 0 } groupNumber ? Format(localization["Timetable_Group"], groupNumber) : "";
+        LocationText = BuildLocation(activity, language, localization);
+        Url = Uri.TryCreate(activity.Url, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps ? url : null;
+        DiagnosticText = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{activity.Kind} · type={activity.ClassTypeId ?? "-"} · {activity.Frequency} · unit={activity.UnitId ?? "-"} · group={activity.GroupNumber ?? "-"} · room={activity.RoomId ?? "-"}");
         Category = ClassTypeCategories.FromClassTypeId(activity.ClassTypeId);
         ColorRole = Category switch
         {
@@ -55,6 +63,30 @@ public sealed class TimetableItemViewModel
 
     /// <summary>Godziny, np. „13:30–16:45”.</summary>
     public string TimeRange { get; }
+
+    /// <summary>Dzień w szczegółach, np. „środa, 7 października”.</summary>
+    public string DateText { get; }
+
+    /// <summary>Typ zajęć w bieżącym języku (np. „Laboratorium”), a bez nazwy – skrót z USOS.</summary>
+    public string ClassTypeText { get; }
+
+    /// <summary>Grupa, np. „gr. 1”; pusty, gdy USOS jej nie podał.</summary>
+    public string GroupText { get; }
+
+    /// <summary>Sala i budynek, np. „427, Wydział Automatyki (BU/0022)”; pusty, gdy brak obu.</summary>
+    public string LocationText { get; }
+
+    /// <summary>Strona zajęć w USOSweb (tylko https) albo <see langword="null"/>.</summary>
+    public Uri? Url { get; }
+
+    /// <summary>Czy jest strona zajęć w USOSweb.</summary>
+    public bool HasUrl => Url is not null;
+
+    /// <summary>
+    /// Surowe wartości z USOS (rodzaj, typ, częstotliwość, jednostka, grupa, sala) – do sprawdzania, co zwraca
+    /// uczelnia; widok pokazuje je tylko w wersji deweloperskiej.
+    /// </summary>
+    public string DiagnosticText { get; }
 
     /// <summary>Kategoria typu zajęć.</summary>
     public ClassTypeCategory Category { get; }
@@ -95,6 +127,32 @@ public sealed class TimetableItemViewModel
             _ => $"{whatText} ({whereText})",
         };
     }
+
+    // Sala, potem nazwa budynku z identyfikatorem w nawiasie; bez nazwy – „bud. <id>” jak w opisie bloku.
+    private static string BuildLocation(TimetableActivity activity, string language, ILocalizationService localization)
+    {
+        var parts = new List<string>();
+        if (activity.RoomNumber is { Length: > 0 } room)
+        {
+            parts.Add(room);
+        }
+
+        var buildingName = activity.BuildingName?.Get(language);
+        var buildingId = activity.BuildingId;
+        if (buildingName is { Length: > 0 } name)
+        {
+            parts.Add(buildingId is { Length: > 0 } ? $"{name} ({buildingId})" : name);
+        }
+        else if (buildingId is { Length: > 0 })
+        {
+            parts.Add(Format(localization["Timetable_Building"], buildingId));
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    private static CultureInfo CultureOf(string language) =>
+        CultureInfo.GetCultureInfo(language == "en" ? "en-GB" : "pl-PL");
 
     private static string Format(string format, string value) => string.Format(CultureInfo.CurrentCulture, format, value);
 }

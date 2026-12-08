@@ -1,6 +1,222 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Moduł planu zajęć (zakładka „Plan”). Na razie pusta – treść dochodzi w etapie modułu. -->
+<!-- Moduł planu zajęć (zakładka „Plan”): nagłówek z tygodniem i parzystością, nawigacja, komunikaty,
+     siatka planu (WeekTimetableView) z odświeżaniem gestem i szczegóły zajęć w arkuszu od dołu. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="UsosMobile.App.Modules.Timetable.TimetablePage">
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:controls="clr-namespace:UsosMobile.App.Controls"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             xmlns:settings="clr-namespace:UsosMobile.Presentation.Settings;assembly=UsosMobile.Presentation"
+             xmlns:bottomSheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+             xmlns:segmentedControl="clr-namespace:Syncfusion.Maui.Toolkit.SegmentedControl;assembly=Syncfusion.Maui.Toolkit"
+             xmlns:shimmer="clr-namespace:Syncfusion.Maui.Toolkit.Shimmer;assembly=Syncfusion.Maui.Toolkit"
+             x:Class="UsosMobile.App.Modules.Timetable.TimetablePage"
+             x:DataType="vm:TimetableViewModel"
+             Title="{loc:Translate Nav_Timetable}">
+
+    <ContentPage.ToolbarItems>
+        <!-- Ikona „i”: dymek z pozycją „Szczegóły” (tydzień, semestr, parzystość). Tekst – dla czytnika ekranu. -->
+        <ToolbarItem IconImageSource="info.png" Text="{loc:Translate Timetable_Info}" Command="{Binding ToggleMenuCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Resources>
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="MinimumWidthRequest" Value="44" />
+            <Setter Property="HeightRequest" Value="40" />
+        </Style>
+        <Style x:Key="Banner" TargetType="Label">
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceVariant}" />
+            <Setter Property="TextColor" Value="{DynamicResource OnSurfaceVariant}" />
+        </Style>
+        <Style x:Key="DetailLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid>
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+            <!-- Nagłówek: „Tydzień 3 · nieparzysty · 12–18 paź”, w trybie dnia – dzień. Źródło parzystości: w „Szczegółach”. -->
+            <VerticalStackLayout Padding="16,8,16,4" Spacing="2">
+                <Label Text="{Binding Header}" FontSize="16" FontFamily="OpenSansSemibold" />
+                <Label Text="{Binding SelectedDayText}" IsVisible="{Binding IsDayMode}" FontSize="14" />
+            </VerticalStackLayout>
+
+            <!-- Nawigacja: poprzedni, dziś, następny; tydzień/dzień. -->
+            <Grid Grid.Row="1" Padding="8,0,8,4" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="4">
+                <Button Text="‹" Command="{Binding PreviousCommand}" Style="{StaticResource NavButton}" />
+                <Button Grid.Column="1" Text="{loc:Translate Timetable_Today}" Command="{Binding TodayCommand}" Style="{StaticResource NavButton}" />
+                <Button Grid.Column="2" Text="›" Command="{Binding NextCommand}" Style="{StaticResource NavButton}" />
+                <segmentedControl:SfSegmentedControl x:Name="ModeSelector"
+                                                     Grid.Column="3"
+                                                     HorizontalOptions="End"
+                                                     SegmentWidth="72"
+                                                     SegmentHeight="40" />
+            </Grid>
+
+            <!-- Komunikaty: plan z pamięci (brak sieci) albo brak planu. -->
+            <VerticalStackLayout Grid.Row="2">
+                <Label Text="{Binding OfflineMessage}" IsVisible="{Binding IsOffline}" Style="{StaticResource Banner}" />
+                <VerticalStackLayout IsVisible="{Binding HasError}" Padding="16,8" Spacing="8">
+                    <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Error}" />
+                    <Button Text="{loc:Translate Timetable_Retry}" Command="{Binding RefreshCommand}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Siatka planu; odświeżenie gestem pobiera tydzień z USOS bez względu na wiek planu w pamięci. -->
+            <RefreshView Grid.Row="3" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsLoading, Mode=OneWay}">
+                <ScrollView>
+                    <Grid>
+                        <controls:WeekTimetableView x:Name="TimetableGrid"
+                                                    LayoutResult="{Binding Layout}"
+                                                    ItemTappedCommand="{Binding OpenItemCommand}"
+                                                    DayTappedCommand="{Binding SelectDayCommand}"
+                                                    SwipeLeftCommand="{Binding NextCommand}"
+                                                    SwipeRightCommand="{Binding PreviousCommand}"
+                                                    LectureColor="{DynamicResource ClassLecture}"
+                                                    LabColor="{DynamicResource ClassLab}"
+                                                    ExerciseColor="{DynamicResource ClassExercise}"
+                                                    SeminarColor="{DynamicResource ClassSeminar}"
+                                                    OtherColor="{DynamicResource ClassOther}"
+                                                    OnClassColor="{DynamicResource OnClass}"
+                                                    TextColor="{DynamicResource OnSurface}"
+                                                    SecondaryTextColor="{DynamicResource OnSurfaceVariant}"
+                                                    GridColor="{DynamicResource Outline}"
+                                                    HighlightColor="{DynamicResource Primary}"
+                                                    NowColor="{DynamicResource Error}" />
+
+                        <!-- Pusty tydzień lub dzień: napis nad pustą siatką. -->
+                        <Label Text="{Binding EmptyMessage}"
+                               IsVisible="{Binding IsEmpty}"
+                               Margin="16,64,16,0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Start"
+                               TextColor="{DynamicResource OnSurfaceVariant}" />
+
+                        <!-- Zaślepka przy pierwszym ładowaniu tygodnia (brak planu w pamięci). -->
+                        <shimmer:SfShimmer IsVisible="{Binding IsPlaceholderVisible}"
+                                           IsActive="True"
+                                           VerticalOptions="Start"
+                                           Fill="{DynamicResource SurfaceVariant}"
+                                           WaveColor="{DynamicResource Surface}"
+                                           BackgroundColor="{DynamicResource Surface}">
+                            <shimmer:SfShimmer.CustomView>
+                                <VerticalStackLayout Padding="48,48,8,8" Spacing="12">
+                                    <shimmer:ShimmerView ShapeType="RoundedRectangle" HeightRequest="72" />
+                                    <shimmer:ShimmerView ShapeType="RoundedRectangle" HeightRequest="96" />
+                                    <shimmer:ShimmerView ShapeType="RoundedRectangle" HeightRequest="72" />
+                                    <shimmer:ShimmerView ShapeType="RoundedRectangle" HeightRequest="96" />
+                                </VerticalStackLayout>
+                            </shimmer:SfShimmer.CustomView>
+                        </shimmer:SfShimmer>
+                    </Grid>
+                </ScrollView>
+            </RefreshView>
+        </Grid>
+
+        <!-- Szczegóły zajęć: arkusz od dołu, ostatni w siatce, żeby leżał nad planem. -->
+        <bottomSheet:SfBottomSheet x:Name="DetailsSheet"
+                                   CornerRadius="16,16,0,0"
+                                   HalfExpandedRatio="0.45"
+                                   ContentPadding="16"
+                                   Background="{DynamicResource SurfaceContainer}">
+            <bottomSheet:SfBottomSheet.BottomSheetContent>
+                <VerticalStackLayout x:Name="DetailsPanel" x:DataType="vm:TimetableItemViewModel" Spacing="6">
+                    <!-- Podpowiedź nad treścią: arkusz otwiera się do połowy, a reszta jest po przesunięciu w górę. -->
+                    <Label Text="{loc:Translate Timetable_SwipeUpHint}"
+                           FontSize="12"
+                           HorizontalOptions="Center"
+                           TextColor="{DynamicResource OnSurfaceVariant}" />
+                    <Label Text="{Binding Title}" FontSize="18" FontFamily="OpenSansSemibold" />
+                    <Label Text="{Binding ClassTypeText}" Style="{StaticResource DetailLabel}" />
+                    <Label Text="{Binding GroupText}" Style="{StaticResource DetailLabel}" />
+                    <Label Text="{Binding DateText}" Style="{StaticResource DetailLabel}" />
+                    <Label Text="{Binding TimeRange}" Style="{StaticResource DetailLabel}" />
+                    <Label Text="{Binding LocationText}" Style="{StaticResource DetailLabel}" />
+                    <Button Text="{loc:Translate Timetable_OpenInUsos}"
+                            IsVisible="{Binding HasUrl}"
+                            Clicked="OnOpenInUsosClicked"
+                            HorizontalOptions="Start"
+                            Margin="0,8,0,0" />
+                    <!-- Tylko w wersji Debug (ustawiane w kodzie): surowe wartości z USOS do sprawdzenia na telefonie. -->
+                    <Label x:Name="DiagnosticLabel"
+                           Text="{Binding DiagnosticText}"
+                           IsVisible="False"
+                           FontSize="11"
+                           TextColor="{DynamicResource OnSurfaceVariant}" />
+                </VerticalStackLayout>
+            </bottomSheet:SfBottomSheet.BottomSheetContent>
+        </bottomSheet:SfBottomSheet>
+
+        <!-- Dymek pod ikoną „i”: przezroczysta warstwa na cały ekran zamyka go dotknięciem poza nim. -->
+        <Grid IsVisible="{Binding IsMenuOpen}" BackgroundColor="Transparent">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CloseMenuCommand}" />
+            </Grid.GestureRecognizers>
+            <Border HorizontalOptions="End"
+                    VerticalOptions="Start"
+                    Margin="0,4,8,0"
+                    Padding="0"
+                    BackgroundColor="{DynamicResource SurfaceContainer}"
+                    Stroke="{DynamicResource Outline}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8">
+                <Label Text="{loc:Translate Timetable_Details}" Padding="24,14" FontSize="16">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ShowParityDetailsCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </Border>
+        </Grid>
+
+        <!-- Okienko szczegółów na środku, nad przyciemnionym planem; dotknięcie tła zamyka. -->
+        <Grid IsVisible="{Binding IsParityDetailsOpen}" BackgroundColor="#66000000" Padding="24">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CloseParityDetailsCommand}" />
+            </Grid.GestureRecognizers>
+            <Border VerticalOptions="Center"
+                    MaximumWidthRequest="480"
+                    Padding="20"
+                    BackgroundColor="{DynamicResource Surface}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16">
+                <!-- Pusty rozpoznawacz: dotknięcie w okienku nie dociera do tła (nie zamyka). -->
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+                <ScrollView MaximumHeightRequest="560">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding Header}" FontSize="18" FontFamily="OpenSansSemibold" />
+                        <Label Text="{Binding SemesterText}" />
+
+                        <Label Text="{loc:Translate Timetable_Parity}" Style="{StaticResource SectionHeader}" />
+                        <Label Text="{Binding ParitySourceText}" FontFamily="OpenSansSemibold" />
+                        <Label Text="{Binding ParityExplanationText}" />
+                        <Label Text="{Binding ParityMeaningText}" FontSize="13" TextColor="{DynamicResource OnSurfaceVariant}" />
+
+                        <Label Text="{loc:Translate Timetable_ParitySettingHeader}" Style="{StaticResource SectionHeader}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ParityOptions}" IsEnabled="{Binding CanChangeParity}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="settings:SelectableOption">
+                                    <RadioButton GroupName="parity" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Text="{Binding ParityLockedText}"
+                               IsVisible="{Binding IsParityLocked}"
+                               FontSize="13"
+                               TextColor="{DynamicResource OnSurfaceVariant}" />
+
+                        <Button Text="{loc:Translate Timetable_Close}"
+                                Command="{Binding CloseParityDetailsCommand}"
+                                HorizontalOptions="End"
+                                Margin="0,8,0,0" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+    </Grid>
 </ContentPage>

@@ -228,4 +228,72 @@
     <value>bud. {0}</value>
     <comment>Opis bloku zajęć; {0} – identyfikator budynku, np. BU/0022</comment>
   </data>
+  <data name="Timetable_Today" xml:space="preserve">
+    <value>Dziś</value>
+    <comment>Przycisk planu: powrót do bieżącego tygodnia i dnia</comment>
+  </data>
+  <data name="Timetable_Week" xml:space="preserve">
+    <value>Tydzień</value>
+    <comment>Przełącznik widoku planu</comment>
+  </data>
+  <data name="Timetable_Day" xml:space="preserve">
+    <value>Dzień</value>
+    <comment>Przełącznik widoku planu</comment>
+  </data>
+  <data name="Timetable_Parity" xml:space="preserve">
+    <value>Parzystość</value>
+    <comment>Pozycja paska strony planu i tytuł okna ustawienia parzystości semestru</comment>
+  </data>
+  <data name="Timetable_Retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+    <comment>Przycisk przy błędzie pobierania planu</comment>
+  </data>
+  <data name="Timetable_OpenInUsos" xml:space="preserve">
+    <value>Otwórz w USOSweb</value>
+    <comment>Przycisk w szczegółach zajęć: strona zajęć w przeglądarce</comment>
+  </data>
+  <data name="Timetable_SwipeUpHint" xml:space="preserve">
+    <value>Przesuń w górę, aby zobaczyć więcej</value>
+    <comment>Podpowiedź u góry arkusza szczegółów zajęć</comment>
+  </data>
+  <data name="Timetable_Info" xml:space="preserve">
+    <value>Informacje</value>
+    <comment>Ikona „i” na pasku planu (tekst dla czytnika ekranu)</comment>
+  </data>
+  <data name="Timetable_Details" xml:space="preserve">
+    <value>Szczegóły</value>
+    <comment>Pozycja dymku pod ikoną „i”: okienko z tygodniem, semestrem i parzystością</comment>
+  </data>
+  <data name="Timetable_Close" xml:space="preserve">
+    <value>Zamknij</value>
+    <comment>Przycisk okienka szczegółów planu</comment>
+  </data>
+  <data name="Timetable_SemesterWinter" xml:space="preserve">
+    <value>Semestr zimowy {0}, od {1}</value>
+    <comment>Okienko szczegółów; {0} – rok akademicki, np. 2026/27; {1} – pierwszy dzień, np. 1 października</comment>
+  </data>
+  <data name="Timetable_SemesterSummer" xml:space="preserve">
+    <value>Semestr letni {0}, od {1}</value>
+    <comment>Okienko szczegółów; {0} – rok akademicki, np. 2026/27; {1} – pierwszy dzień, np. 1 marca</comment>
+  </data>
+  <data name="Timetable_ParityExplain_Usos" xml:space="preserve">
+    <value>W planie są zajęcia odbywające się co dwa tygodnie (w tygodnie parzyste albo nieparzyste) – z nich wynika, które tygodnie tego semestru są parzyste.</value>
+    <comment>Okienko szczegółów: objaśnienie, gdy parzystość pochodzi z USOS</comment>
+  </data>
+  <data name="Timetable_ParityExplain_Manual" xml:space="preserve">
+    <value>Parzystość wynika z Twojego ustawienia dla tego semestru, bo w planie nie ma zajęć odbywających się co dwa tygodnie.</value>
+    <comment>Okienko szczegółów: objaśnienie, gdy parzystość ustawiono ręcznie</comment>
+  </data>
+  <data name="Timetable_ParityExplain_Default" xml:space="preserve">
+    <value>W planie nie ma zajęć odbywających się co dwa tygodnie, więc przyjęto: tydzień 1 to tydzień pierwszego dnia roboczego od 1 października lub 1 marca i jest nieparzysty.</value>
+    <comment>Okienko szczegółów: objaśnienie, gdy parzystość jest domyślna</comment>
+  </data>
+  <data name="Timetable_ParityMeaning" xml:space="preserve">
+    <value>Parzystość widać w nagłówku planu; posłuży też do ukrywania zajęć i do własnych zajęć „co dwa tygodnie”. Daty zajęć z USOS zawsze ustala USOS.</value>
+    <comment>Okienko szczegółów: do czego służy parzystość</comment>
+  </data>
+  <data name="Timetable_ParitySettingHeader" xml:space="preserve">
+    <value>Ustawienie dla tego semestru</value>
+    <comment>Okienko szczegółów: nagłówek opcji parzystości</comment>
+  </data>
 </root>

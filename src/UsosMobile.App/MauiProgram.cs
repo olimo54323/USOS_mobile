@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Authentication;
 using Microsoft.Maui.Storage;
+using Syncfusion.Maui.Toolkit.Hosting;
 using UsosMobile.Api;
 using UsosMobile.Api.Configuration;
 using UsosMobile.App.Localization;
@@ -33,6 +34,8 @@ public static class MauiProgram
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
+			// Kontrolki Syncfusion Toolkit (Shimmer, BottomSheet, SegmentedControl) – rejestracja ich handlerów.
+			.ConfigureSyncfusionToolkit()
 			.ConfigureFonts(fonts =>
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

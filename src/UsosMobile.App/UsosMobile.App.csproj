@@ -70,6 +70,7 @@
 		<!-- Wersje w Directory.Packages.props (Central Package Management). -->
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+		<PackageReference Include="Syncfusion.Maui.Toolkit" />
 	</ItemGroup>
 
 	<ItemGroup>
