@@ -1,7 +1,10 @@
+using UsosMobile.Core.Timetable;
+
 namespace UsosMobile.Core.Usos;
 
 /// <summary>
-/// Dane z USOS dla zalogowanego użytkownika (implementacja w projekcie Api; bez cache – cache dochodzi w E4).
+/// Dane z USOS dla zalogowanego użytkownika (implementacja w projekcie Api). Każde wywołanie idzie do USOS;
+/// cache jest warstwę wyżej, w repozytoriach.
 /// </summary>
 /// <remarks>
 /// Zapytania podpisuje sesja z <see cref="Auth.AuthService"/>. Odrzucony token (401) kończy sesję
@@ -19,4 +22,18 @@ public interface IUsosDataSource
     /// <param name="cancellationToken">Anulowanie.</param>
     /// <exception cref="InvalidOperationException">Użytkownik nie jest zalogowany.</exception>
     Task<IReadOnlyList<AcademicTerm>> GetTermsAsync(bool activeOnly, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Plan zajęć studenta (<c>services/tt/student</c>) od dnia <paramref name="start"/> przez
+    /// <paramref name="days"/> dni, w kolejności z USOS.
+    /// </summary>
+    /// <param name="start">Pierwszy dzień.</param>
+    /// <param name="days">Liczba dni, od 1 do 7 (USOS nie przyjmuje więcej).</param>
+    /// <param name="cancellationToken">Anulowanie.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="days"/> poza zakresem 1–7.</exception>
+    /// <exception cref="InvalidOperationException">Użytkownik nie jest zalogowany.</exception>
+    Task<IReadOnlyList<TimetableActivity>> GetStudentTimetableAsync(
+        DateOnly start,
+        int days,
+        CancellationToken cancellationToken = default);
 }

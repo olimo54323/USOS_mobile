@@ -1,0 +1,69 @@
+[
+  {
+    "type": "classgroup",
+    "start_time": "2026-10-07 13:30:00",
+    "end_time": "2026-10-07 16:45:00",
+    "name": { "pl": "Platforma .NET - Laboratorium", "en": ".NET Platform - Laboratory" },
+    "url": "https://usosweb.polsl.pl/kontroler.php?_action=katalog2/przedmioty/pokazZajecia&zaj_cyk_id=123456&gr_nr=1",
+    "course_id": "RIA-2-PNET",
+    "course_name": { "pl": "Platforma .NET", "en": ".NET Platform" },
+    "classtype_id": "LAB",
+    "classtype_name": { "pl": "Laboratorium", "en": "Laboratory" },
+    "unit_id": 123456,
+    "group_number": 1,
+    "building_id": "BU/0022",
+    "building_name": { "pl": "Wydział Automatyki, Elektroniki i Informatyki", "en": "" },
+    "room_id": 1456,
+    "room_number": "427",
+    "lecturer_ids": [11111, "22222"],
+    "frequency": "every_fortnight_odd"
+  },
+  {
+    "type": "classgroup2",
+    "start_time": "2026-10-08 08:30:00",
+    "end_time": "2026-10-08 10:00:00",
+    "name": { "pl": "Modelowanie cyfrowe - Wykład", "en": "Digital modelling - Lecture" },
+    "url": null,
+    "course_id": "RIA-2-MOD",
+    "course_name": { "pl": "Modelowanie cyfrowe", "en": "Digital modelling" },
+    "classtype_id": "WYK",
+    "classtype_name": { "pl": "Wykład", "en": "Lecture" },
+    "unit_id": "654321",
+    "group_number": "1",
+    "building_id": null,
+    "building_name": { "pl": "", "en": "" },
+    "room_id": null,
+    "room_number": "",
+    "lecturer_ids": [],
+    "sm_id": 999
+  },
+  {
+    "type": "meeting",
+    "start_time": "2026-10-09 12:00:00",
+    "end_time": "2026-10-09 13:00:00",
+    "name": { "pl": "Spotkanie organizacyjne", "en": "Organisational meeting" },
+    "url": null,
+    "related_user_ids": [1, 2]
+  },
+  {
+    "type": "exam",
+    "start_time": "2026-10-10 09:00:00",
+    "end_time": "2026-10-10 11:00:00",
+    "name": { "pl": "Egzamin: Socjologia", "en": "Exam: Sociology" },
+    "url": null,
+    "course_id": "RIA-2-SOC",
+    "course_name": { "pl": "Socjologia", "en": "Sociology" },
+    "group_number": 1,
+    "slot_number": null,
+    "building_id": "BU/0022",
+    "building_name": { "pl": "Wydział Automatyki, Elektroniki i Informatyki", "en": "" },
+    "room_id": 2000,
+    "room_number": "732a"
+  },
+  {
+    "type": "nowy_typ",
+    "start_time": "2026-10-11 10:00:00",
+    "end_time": "2026-10-11 10:30:00",
+    "name": { "pl": "Coś nowego", "en": null }
+  }
+]

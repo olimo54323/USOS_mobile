@@ -6,6 +6,7 @@ using UsosMobile.Api.OAuth;
 using UsosMobile.Api.Tests.Client;
 using UsosMobile.Api.Tests.OAuth;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 
 namespace UsosMobile.Api.Tests.Data;
@@ -186,6 +187,179 @@ public class UsosDataSourceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => DataSource(handler).GetCurrentUserAsync(Ct));
 
         Assert.Empty(handler.Requests);
+    }
+
+    private const string TimetableFields =
+        "type|start_time|end_time|name|url|course_id|course_name|classtype_id|classtype_name|unit_id|"
+        + "group_number|building_id|building_name|room_id|room_number|lecturer_ids|frequency";
+
+    private async Task<IReadOnlyList<TimetableActivity>> TimetableFromFixtureAsync()
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.OK, Fixture("tt_student.json"));
+        return await DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct);
+    }
+
+    private async Task<TimetableActivity> SingleActivityAsync(string json)
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.OK, $"[{json}]");
+        return Assert.Single(await DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct));
+    }
+
+    [Fact]
+    public async Task PlanZajec_ZapytanieZParametrami()
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.OK, "[]");
+
+        var activities = await DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct);
+
+        Assert.Empty(activities);
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(new Uri("https://usosapi.polsl.pl/services/tt/student"), request.Url);
+        Assert.Equal("start=2026-10-05&days=7&fields=" + Uri.EscapeDataString(TimetableFields), request.Body);
+        Assert.Contains("oauth_token=\"ACC-TOKEN\"", request.Authorization);
+    }
+
+    [Fact]
+    public async Task PlanZajec_ZajeciaGrupy_MapowanieWszystkichPol()
+    {
+        var activities = await TimetableFromFixtureAsync();
+
+        Assert.Equal(5, activities.Count);
+        var lab = activities[0];
+        Assert.Equal(ActivityKind.ClassGroup, lab.Kind);
+        Assert.Equal(new DateTime(2026, 10, 7, 13, 30, 0), lab.Start);
+        Assert.Equal(new DateTime(2026, 10, 7, 16, 45, 0), lab.End);
+        Assert.Equal(DateTimeKind.Unspecified, lab.Start.Kind);
+        Assert.Equal(".NET Platform - Laboratory", lab.Name.Get("en"));
+        Assert.StartsWith("https://usosweb.polsl.pl/", lab.Url);
+        Assert.Equal("RIA-2-PNET", lab.CourseId);
+        Assert.Equal("Platforma .NET", lab.CourseName?.Get("pl"));
+        Assert.Equal("LAB", lab.ClassTypeId);
+        Assert.Equal("Laboratory", lab.ClassTypeName?.Get("en"));
+        Assert.Equal("123456", lab.UnitId);
+        Assert.Equal("1", lab.GroupNumber);
+        Assert.Equal("BU/0022", lab.BuildingId);
+        // Pusta nazwa angielska → polska.
+        Assert.Equal("Wydział Automatyki, Elektroniki i Informatyki", lab.BuildingName?.Get("en"));
+        Assert.Equal("1456", lab.RoomId);
+        Assert.Equal("427", lab.RoomNumber);
+        Assert.Equal(new[] { "11111", "22222" }, lab.LecturerIds);
+        Assert.Equal(ActivityFrequency.EveryFortnightOdd, lab.Frequency);
+    }
+
+    [Fact]
+    public async Task PlanZajec_PotwierdzoneSpotkanieBezSali_PustePolaToNull()
+    {
+        var lecture = (await TimetableFromFixtureAsync())[1];
+
+        Assert.Equal(ActivityKind.ClassGroupConfirmed, lecture.Kind);
+        Assert.Equal("654321", lecture.UnitId);
+        Assert.Equal("1", lecture.GroupNumber);
+        Assert.Null(lecture.Url);
+        Assert.Null(lecture.BuildingId);
+        Assert.Null(lecture.BuildingName);
+        Assert.Null(lecture.RoomId);
+        Assert.Null(lecture.RoomNumber);
+        Assert.Empty(lecture.LecturerIds);
+        Assert.Equal(ActivityFrequency.Unknown, lecture.Frequency);
+    }
+
+    [Fact]
+    public async Task PlanZajec_SpotkanieEgzaminINieznanyTyp()
+    {
+        var activities = await TimetableFromFixtureAsync();
+
+        var meeting = activities[2];
+        Assert.Equal(ActivityKind.Meeting, meeting.Kind);
+        Assert.Null(meeting.CourseId);
+        Assert.Empty(meeting.LecturerIds);
+
+        var exam = activities[3];
+        Assert.Equal(ActivityKind.Exam, exam.Kind);
+        Assert.Equal("RIA-2-SOC", exam.CourseId);
+        Assert.Equal("732a", exam.RoomNumber);
+        Assert.Null(exam.ClassTypeId);
+
+        var unknown = activities[4];
+        Assert.Equal(ActivityKind.Unknown, unknown.Kind);
+        Assert.Equal("Coś nowego", unknown.Name.Get("en"));
+    }
+
+    [Theory]
+    [InlineData("\"every_week\"", ActivityFrequency.EveryWeek)]
+    [InlineData("\"every_fortnight\"", ActivityFrequency.EveryFortnight)]
+    [InlineData("\"every_fortnight_even\"", ActivityFrequency.EveryFortnightEven)]
+    [InlineData("\"every_month\"", ActivityFrequency.Other)]
+    [InlineData("null", ActivityFrequency.Unknown)]
+    public async Task PlanZajec_Czestotliwosc(string frequency, ActivityFrequency expected)
+    {
+        var activity = await SingleActivityAsync(
+            $$"""{"type":"classgroup","start_time":"2026-10-07 08:00:00","end_time":"2026-10-07 09:30:00","name":null,"frequency":{{frequency}}}""");
+
+        Assert.Equal(expected, activity.Frequency);
+        Assert.Equal("", activity.Name.Get("pl"));
+    }
+
+    [Theory]
+    [InlineData("2026-10-07T13:30:00", "2026-10-07 15:00:00")]
+    [InlineData("2026-10-07 13:30:00", null)]
+    [InlineData("2026-10-07 13:30:00", "2026-10-07 12:00:00")]
+    public async Task PlanZajec_ZlyCzas_InvalidResponse(string start, string? end)
+    {
+        await SignInAsync();
+        var endJson = end is null ? "null" : $"\"{end}\"";
+        var handler = FakeHttpMessageHandler.Returning(
+            HttpStatusCode.OK,
+            $$"""[{"type":"classgroup","start_time":"{{start}}","end_time":{{endJson}},"name":null}]""");
+
+        var error = await Assert.ThrowsAsync<UsosApiException>(
+            () => DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct));
+
+        Assert.Equal(UsosErrorKind.InvalidResponse, error.Kind);
+    }
+
+    [Fact]
+    public async Task PlanZajec_IdentyfikatorObiektem_InvalidResponse()
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(
+            HttpStatusCode.OK,
+            """[{"type":"classgroup","start_time":"2026-10-07 08:00:00","end_time":"2026-10-07 09:30:00","name":null,"unit_id":{"x":1}}]""");
+
+        var error = await Assert.ThrowsAsync<UsosApiException>(
+            () => DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct));
+
+        Assert.Equal(UsosErrorKind.InvalidResponse, error.Kind);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public async Task PlanZajec_LiczbaDniPozaZakresem_WyjatekBezZapytania(int days)
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.OK, "[]");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), days, Ct));
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task PlanZajec_Odpowiedz401_KonczySesje()
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, Fixture("error_401.json"));
+
+        var error = await Assert.ThrowsAsync<UsosApiException>(
+            () => DataSource(handler).GetStudentTimetableAsync(new DateOnly(2026, 10, 5), 7, Ct));
+
+        Assert.Equal(UsosErrorKind.Unauthorized, error.Kind);
+        Assert.False(_auth.IsSignedIn);
     }
 
     // Magazyn sesji w pamięci (wzorzec z Core.Tests – tamte klasy są internal).

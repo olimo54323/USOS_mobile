@@ -3,10 +3,14 @@ using System.Text;
 
 namespace UsosMobile.Integration.Tests.Fakes;
 
-// Fałszywy USOS bez sieci: request_token, access_token (sprawdza verifier i request token), users/user
-// i terms/terms_index (sprawdzają access token). Token można cofnąć (→ 401) i można „wyłączyć sieć”.
+// Fałszywy USOS bez sieci: request_token, access_token (sprawdza verifier i request token), users/user,
+// terms/terms_index i tt/student (sprawdzają access token). Token można cofnąć (→ 401) i można „wyłączyć sieć”.
 internal sealed class FakeUsosServer : HttpMessageHandler
 {
+    private int _timetableRequests;
+
+    public int TimetableRequests => Volatile.Read(ref _timetableRequests);
+
     public const string RequestToken = "REQ-TOKEN";
     public const string Verifier = "VERIFIER-123";
     public const string AccessToken = "ACC-TOKEN";
@@ -26,7 +30,7 @@ internal sealed class FakeUsosServer : HttpMessageHandler
 
     public void RevokeAccessToken() => _revoked = true;
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (_offline)
         {
@@ -35,9 +39,15 @@ internal sealed class FakeUsosServer : HttpMessageHandler
 
         var authorization = request.Headers.TryGetValues("Authorization", out var values) ? string.Join(",", values) : "";
         var path = request.RequestUri!.AbsolutePath;
+        var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
         if (path == "/services/users/user")
         {
             Interlocked.Increment(ref _userRequests);
+        }
+
+        if (path == "/services/tt/student")
+        {
+            Interlocked.Increment(ref _timetableRequests);
         }
 
         var signedWithAccessToken = !_revoked && authorization.Contains($"oauth_token=\"{AccessToken}\"", StringComparison.Ordinal);
@@ -53,11 +63,46 @@ internal sealed class FakeUsosServer : HttpMessageHandler
                 Json(HttpStatusCode.OK, """{"id": "123456", "first_name": "Jan", "last_name": "Kowalski", "student_number": "300001"}"""),
             "/services/terms/terms_index" when signedWithAccessToken =>
                 Json(HttpStatusCode.OK, """[{"id": "2025/2026-Z", "name": {"pl": "Semestr zimowy 2025/2026", "en": "Winter semester 2025/2026"}, "start_date": "2025-10-01", "end_date": "2026-02-01", "finish_date": "2026-02-23", "is_active": true}]"""),
+            "/services/tt/student" when signedWithAccessToken =>
+                Json(HttpStatusCode.OK, Timetable(FormValue(body, "start"))),
             _ => Json(HttpStatusCode.Unauthorized, """{"message": "Invalid token.", "error": "invalid_token"}"""),
         };
 
-        return Task.FromResult(response);
+        return response;
     }
+
+    // Tydzień od dnia „start”: wykład co tydzień (start + 2 dni) i laboratorium w tygodnie nieparzyste (start + 3 dni).
+    private static string Timetable(string? start)
+    {
+        var first = DateOnly.ParseExact(start ?? "", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var lecture = first.AddDays(2).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var lab = first.AddDays(3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return $$"""
+            [
+              {"type": "classgroup", "start_time": "{{lecture}} 10:00:00", "end_time": "{{lecture}} 11:30:00",
+               "name": {"pl": "Platforma .NET - Wykład", "en": ".NET Platform - Lecture"},
+               "course_id": "RIA-2-PNET", "course_name": {"pl": "Platforma .NET", "en": ".NET Platform"},
+               "classtype_id": "WYK", "classtype_name": {"pl": "Wykład", "en": "Lecture"},
+               "unit_id": 100, "group_number": 1, "building_id": "BU/0022",
+               "building_name": {"pl": "Budynek AEI", "en": ""}, "room_id": 1, "room_number": "423",
+               "lecturer_ids": [11111], "frequency": "every_week"},
+              {"type": "classgroup", "start_time": "{{lab}} 12:00:00", "end_time": "{{lab}} 13:30:00",
+               "name": {"pl": "Platforma .NET - Laboratorium", "en": ".NET Platform - Laboratory"},
+               "course_id": "RIA-2-PNET", "course_name": {"pl": "Platforma .NET", "en": ".NET Platform"},
+               "classtype_id": "LAB", "classtype_name": {"pl": "Laboratorium", "en": "Laboratory"},
+               "unit_id": 101, "group_number": 2, "building_id": "BU/0022",
+               "building_name": {"pl": "Budynek AEI", "en": ""}, "room_id": 2, "room_number": "427",
+               "lecturer_ids": [22222], "frequency": "every_fortnight_odd"}
+            ]
+            """;
+    }
+
+    private static string? FormValue(string body, string name) =>
+        body.Split('&')
+            .Select(pair => pair.Split('=', 2))
+            .Where(parts => parts.Length == 2 && parts[0] == name)
+            .Select(parts => Uri.UnescapeDataString(parts[1]))
+            .FirstOrDefault();
 
     private static HttpResponseMessage Text(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "text/plain") };

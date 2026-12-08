@@ -17,6 +17,7 @@ internal sealed record UsosErrorResponse(string? Message, string? Error);
 [JsonSerializable(typeof(UsosErrorResponse))]
 [JsonSerializable(typeof(UserDto))]
 [JsonSerializable(typeof(List<TermDto>))]
+[JsonSerializable(typeof(List<ActivityDto>))]
 internal sealed partial class UsosJsonContext : JsonSerializerContext
 {
 }

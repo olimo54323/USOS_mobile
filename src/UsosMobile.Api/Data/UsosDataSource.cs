@@ -4,6 +4,7 @@ using UsosMobile.Api.Client;
 using UsosMobile.Api.Configuration;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 
 namespace UsosMobile.Api.Data;
@@ -21,8 +22,17 @@ public sealed class UsosDataSource : IUsosDataSource
 {
     private const string UserMethod = "users/user";
     private const string TermsMethod = "terms/terms_index";
+    private const string TimetableMethod = "tt/student";
     private const string UserFields = "id|first_name|last_name|student_number";
+
+    // Pola wszystkich typów zajęć naraz; USOS zwraca każdemu typowi tylko jego pola.
+    private const string TimetableFields =
+        "type|start_time|end_time|name|url|course_id|course_name|classtype_id|classtype_name|unit_id|"
+        + "group_number|building_id|building_name|room_id|room_number|lecturer_ids|frequency";
+
+    private const int MaxTimetableDays = 7;
     private const string DateFormat = "yyyy-MM-dd";
+    private const string DateTimeFormat = "yyyy-MM-dd HH:mm:ss";
 
     private readonly UsosConfiguration _configuration;
     private readonly AuthService _auth;
@@ -79,6 +89,29 @@ public sealed class UsosDataSource : IUsosDataSource
         return [.. terms.Select(ToTerm)];
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TimetableActivity>> GetStudentTimetableAsync(
+        DateOnly start,
+        int days,
+        CancellationToken cancellationToken = default)
+    {
+        // Sprawdzenie przed zapytaniem: USOS odrzuciłby więcej niż 7 dni dopiero po drodze przez sieć.
+        ArgumentOutOfRangeException.ThrowIfLessThan(days, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(days, MaxTimetableDays);
+
+        var activities = await CallAsync(
+            TimetableMethod,
+            [
+                new("start", start.ToString(DateFormat, CultureInfo.InvariantCulture)),
+                new("days", days.ToString(CultureInfo.InvariantCulture)),
+                new("fields", TimetableFields),
+            ],
+            UsosJsonContext.Default.ListActivityDto,
+            cancellationToken);
+
+        return [.. activities.Select(ToActivity)];
+    }
+
     private async Task<T> CallAsync<T>(
         string method,
         IEnumerable<KeyValuePair<string, string>> arguments,
@@ -129,16 +162,76 @@ public sealed class UsosDataSource : IUsosDataSource
         new(
             term.Id,
             new LocalizedText(term.Name?.Pl ?? "", term.Name?.En ?? ""),
-            ParseDate(term.StartDate),
-            ParseDate(term.EndDate),
-            ParseDate(term.FinishDate),
+            ParseDate(term.StartDate, TermsMethod),
+            ParseDate(term.EndDate, TermsMethod),
+            ParseDate(term.FinishDate, TermsMethod),
             term.IsActive);
 
-    private static DateOnly ParseDate(string? value) =>
+    private static TimetableActivity ToActivity(ActivityDto activity)
+    {
+        var start = ParseDateTime(activity.StartTime);
+        var end = ParseDateTime(activity.EndTime);
+        if (end < start)
+        {
+            throw InvalidResponse(TimetableMethod, $"Koniec zajęć przed początkiem: {activity.StartTime} – {activity.EndTime}.");
+        }
+
+        return new TimetableActivity(ToKind(activity.Type), start, end, ToText(activity.Name) ?? new LocalizedText("", ""))
+        {
+            Url = Blank(activity.Url),
+            CourseId = Blank(activity.CourseId),
+            CourseName = ToText(activity.CourseName),
+            ClassTypeId = Blank(activity.ClasstypeId),
+            ClassTypeName = ToText(activity.ClasstypeName),
+            UnitId = Blank(activity.UnitId),
+            GroupNumber = Blank(activity.GroupNumber),
+            BuildingId = Blank(activity.BuildingId),
+            BuildingName = ToText(activity.BuildingName),
+            RoomId = Blank(activity.RoomId),
+            RoomNumber = Blank(activity.RoomNumber),
+            LecturerIds = activity.LecturerIds ?? [],
+            Frequency = ToFrequency(activity.Frequency),
+        };
+    }
+
+    // Nieznany typ nie jest błędem: apiref zapowiada, że mogą dojść nowe.
+    private static ActivityKind ToKind(string? type) => type switch
+    {
+        "classgroup" => ActivityKind.ClassGroup,
+        "classgroup2" => ActivityKind.ClassGroupConfirmed,
+        "meeting" => ActivityKind.Meeting,
+        "exam" => ActivityKind.Exam,
+        _ => ActivityKind.Unknown,
+    };
+
+    private static ActivityFrequency ToFrequency(string? frequency) => frequency switch
+    {
+        null or "" => ActivityFrequency.Unknown,
+        "every_week" => ActivityFrequency.EveryWeek,
+        "every_fortnight" => ActivityFrequency.EveryFortnight,
+        "every_fortnight_odd" => ActivityFrequency.EveryFortnightOdd,
+        "every_fortnight_even" => ActivityFrequency.EveryFortnightEven,
+        _ => ActivityFrequency.Other,
+    };
+
+    // Pusty LangDict (USOS daje go np. przy zajęciach bez budynku) traktujemy jak brak tekstu.
+    private static LocalizedText? ToText(LangDictDto? text) =>
+        string.IsNullOrWhiteSpace(text?.Pl) && string.IsNullOrWhiteSpace(text?.En)
+            ? null
+            : new LocalizedText(text?.Pl ?? "", text?.En ?? "");
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static DateTime ParseDateTime(string? value) =>
+        DateTime.TryParseExact(value, DateTimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? time
+            : throw InvalidResponse(TimetableMethod, $"Niepoprawny czas w odpowiedzi: {value}.");
+
+    private static DateOnly ParseDate(string? value, string method) =>
         DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
-            : throw new UsosApiException(
-                UsosErrorKind.InvalidResponse,
-                TermsMethod,
-                usosMessage: $"Niepoprawna data w odpowiedzi: {value}.");
+            : throw InvalidResponse(method, $"Niepoprawna data w odpowiedzi: {value}.");
+
+    private static UsosApiException InvalidResponse(string method, string message) =>
+        new(UsosErrorKind.InvalidResponse, method, usosMessage: message);
 }

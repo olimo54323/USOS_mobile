@@ -1,3 +1,4 @@
+using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 
 namespace UsosMobile.Presentation.Tests.More;
@@ -28,4 +29,13 @@ internal sealed class FakeUsosDataSource : IUsosDataSource
 
     public Task<IReadOnlyList<AcademicTerm>> GetTermsAsync(bool activeOnly, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<AcademicTerm>>([]);
+
+    /// <summary>Zajęcia zwracane przez <see cref="GetStudentTimetableAsync"/> (bez filtrowania po datach).</summary>
+    public IReadOnlyList<TimetableActivity> Timetable { get; set; } = [];
+
+    public Task<IReadOnlyList<TimetableActivity>> GetStudentTimetableAsync(
+        DateOnly start,
+        int days,
+        CancellationToken cancellationToken = default) =>
+        Error is null ? Task.FromResult(Timetable) : Task.FromException<IReadOnlyList<TimetableActivity>>(Error);
 }

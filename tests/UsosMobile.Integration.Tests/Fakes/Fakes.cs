@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
+using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
@@ -110,6 +111,12 @@ internal sealed class UnusedUsosDataSource : IUsosDataSource
         throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
 
     public Task<IReadOnlyList<AcademicTerm>> GetTermsAsync(bool activeOnly, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
+
+    public Task<IReadOnlyList<TimetableActivity>> GetStudentTimetableAsync(
+        DateOnly start,
+        int days,
+        CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
 }
 
