@@ -114,6 +114,47 @@ public sealed class HideRuleRepositoryTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RegulaZajecWlasnych_IdentyfikatorZapisany()
+    {
+        var rule = new HideRule(HideTarget.Custom)
+        {
+            CustomActivityId = 42,
+            Title = new LocalizedText("Konsultacje", "Konsultacje"),
+            From = new DateOnly(2026, 12, 9),
+            Parity = ParityFilter.Odd,
+            CreatedAt = DateTimeOffset.UnixEpoch,
+        };
+
+        var saved = await _repository.AddAsync(Owner, rule, Ct);
+
+        var read = Assert.Single(await _repository.GetAsync(Owner, Ct));
+        Assert.Equal(saved, read);
+        Assert.True(read.IsUserAdded);
+        Assert.Equal(42, read.CustomActivityId);
+    }
+
+    [Fact]
+    public async Task BazaWWersji3_MigracjaZachowujeRegulyBezZajecWlasnych()
+    {
+        // Baza z wersji z regułami ukrycia, ale bez zajęć własnych (migracje 1–3).
+        var old = new AppDatabase(_path, new MigrationRunner([new Migration001Initial(), new Migration002TimetableCache(), new Migration003HideRules()]));
+        var oldConnection = await old.GetConnectionAsync(Ct);
+        await oldConnection.ExecuteAsync(
+            """
+            INSERT INTO hide_rules (owner_key, target, kind, course_id, title_pl, title_en, parity, created_at)
+            VALUES (?, 'Course', 'Unknown', 'OR2', 'Przedmiot', '', 'Any','2026-12-08T20:00:00+01:00')
+            """,
+            Owner);
+        await old.DisposeAsync();
+
+        var read = Assert.Single(await _repository.GetAsync(Owner, Ct));
+
+        Assert.Equal("OR2", read.CourseId);
+        Assert.Null(read.CustomActivityId);
+        Assert.False(read.IsUserAdded);
+    }
+
+    [Fact]
     public async Task BazaWWersji2_MigracjaDoWersji3_CacheZostaje()
     {
         // Baza poprzedniej wersji aplikacji z tygodniem planu w cache.
@@ -128,7 +169,8 @@ public sealed class HideRuleRepositoryTests : IAsyncDisposable
         var connection = new SQLiteAsyncConnection(_path);
         try
         {
-            Assert.Equal(3, await connection.ExecuteScalarAsync<int>("SELECT MAX(version) FROM schema_version"));
+            // Do najnowszej wersji (dalsze migracje też przechodzą).
+            Assert.Equal(new MigrationRunner(StorageMigrations.All).LatestVersion, await connection.ExecuteScalarAsync<int>("SELECT MAX(version) FROM schema_version"));
             Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM timetable_weeks"));
         }
         finally

@@ -16,6 +16,9 @@ public enum HideTarget
 
     /// <summary>Wszystkie zajęcia przedmiotu (<c>course_id</c>).</summary>
     Course,
+
+    /// <summary>Wszystkie terminy jednych zajęć własnych (<see cref="HideRule.CustomActivityId"/>).</summary>
+    Custom,
 }
 
 /// <summary>W które tygodnie działa reguła.</summary>
@@ -66,6 +69,12 @@ public sealed record HideRule(HideTarget Target)
     /// <summary>Typ zajęć, np. <c>WYK</c>.</summary>
     public string? ClassTypeId { get; init; }
 
+    /// <summary>Zajęcia własne, których dotyczy reguła (pojedynczy termin albo <see cref="HideTarget.Custom"/>).</summary>
+    public long? CustomActivityId { get; init; }
+
+    /// <summary>Czy reguła ukrywa zajęcia dodane przez użytkownika (znacznik na liście ukrytych).</summary>
+    public bool IsUserAdded => CustomActivityId is not null;
+
     /// <summary>Nazwa przedmiotu (a bez niej – zajęć) do opisu reguły na liście, także bez planu w pamięci.</summary>
     public LocalizedText Title { get; init; } = new("", "");
 
@@ -102,6 +111,12 @@ public sealed record HideRule(HideTarget Target)
         ArgumentNullException.ThrowIfNull(activity);
 
         var targets = new List<HideTarget> { HideTarget.Occurrence };
+        if (activity.CustomActivityId is not null)
+        {
+            targets.Add(HideTarget.Custom);
+            return targets;
+        }
+
         if (!IsClassGroup(activity))
         {
             return targets;
@@ -149,7 +164,9 @@ public sealed record HideRule(HideTarget Target)
                 UnitId = activity.UnitId,
                 GroupNumber = activity.GroupNumber,
                 CourseId = activity.CourseId,
+                CustomActivityId = activity.CustomActivityId,
             },
+            HideTarget.Custom => rule with { CustomActivityId = activity.CustomActivityId },
             HideTarget.Group => rule with { UnitId = activity.UnitId, GroupNumber = activity.GroupNumber, CourseId = activity.CourseId, ClassTypeId = activity.ClassTypeId },
             HideTarget.ClassType => rule with { CourseId = activity.CourseId, ClassTypeId = activity.ClassTypeId },
             _ => rule with { CourseId = activity.CourseId },
@@ -169,11 +186,20 @@ public sealed record HideRule(HideTarget Target)
         }
 
         var day = DateOnly.FromDateTime(activity.Start);
-        if (!IsClassGroup(activity)
-            || (From is { } from && day < from)
+        if ((From is { } from && day < from)
             || (To is { } to && day > to)
             || (Parity == ParityFilter.Odd && weekParity != WeekParity.Odd)
             || (Parity == ParityFilter.Even && weekParity != WeekParity.Even))
+        {
+            return false;
+        }
+
+        if (Target == HideTarget.Custom)
+        {
+            return CustomActivityId is { } id && activity.CustomActivityId == id;
+        }
+
+        if (!IsClassGroup(activity))
         {
             return false;
         }
@@ -186,29 +212,11 @@ public sealed record HideRule(HideTarget Target)
         };
     }
 
-    // Zajęcia grupy: jednostka + grupa + początek (classgroup i classgroup2 tego samego terminu to te same zajęcia);
-    // inne: rodzaj + początek + przedmiot (lub nazwa, gdy przedmiotu brak).
-    private bool MatchesOccurrence(TimetableActivity activity)
-    {
-        if (Start != activity.Start)
-        {
-            return false;
-        }
+    // Klucz terminu wspólny z ActivityOverride (OccurrenceKey); bez przedmiotu porównywana jest nazwa z Title.
+    private bool MatchesOccurrence(TimetableActivity activity) =>
+        new OccurrenceKey(Kind, Start, UnitId, GroupNumber, CourseId, CustomActivityId, Title.Pl).Matches(activity);
 
-        if (IsClassGroup(activity) && HasText(UnitId))
-        {
-            return (Kind is ActivityKind.ClassGroup or ActivityKind.ClassGroupConfirmed)
-                && Same(UnitId, activity.UnitId)
-                && Same(GroupNumber, activity.GroupNumber);
-        }
+    private static bool Same(string? expected, string? actual) => OccurrenceKey.Same(expected, actual);
 
-        return Kind == activity.Kind
-            && string.Equals(CourseId, activity.CourseId, StringComparison.Ordinal)
-            && (HasText(CourseId) || string.Equals(Title.Pl, activity.Name.Pl, StringComparison.Ordinal));
-    }
-
-    private static bool Same(string? expected, string? actual) =>
-        HasText(expected) && string.Equals(expected, actual, StringComparison.Ordinal);
-
-    private static bool HasText(string? value) => !string.IsNullOrWhiteSpace(value);
+    private static bool HasText(string? value) => OccurrenceKey.HasText(value);
 }

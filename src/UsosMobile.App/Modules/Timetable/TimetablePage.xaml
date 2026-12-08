@@ -15,6 +15,8 @@
              Title="{loc:Translate Nav_Timetable}">
 
     <ContentPage.ToolbarItems>
+        <!-- „+”: formularz nowych zajęć własnych. Tekst – dla czytnika ekranu. -->
+        <ToolbarItem IconImageSource="add.png" Text="{loc:Translate Timetable_Add}" Command="{Binding AddActivityCommand}" />
         <!-- Menu ⋮: dymek z pozycjami „Szczegóły”, „Pokaż ukryte”, „Ukryte zajęcia”. Tekst – dla czytnika ekranu. -->
         <ToolbarItem IconImageSource="more_vert.png" Text="{loc:Translate Timetable_Menu}" Command="{Binding ToggleMenuCommand}" />
     </ContentPage.ToolbarItems>
@@ -54,7 +56,17 @@
                                                      Grid.Column="3"
                                                      HorizontalOptions="End"
                                                      SegmentWidth="72"
-                                                     SegmentHeight="40" />
+                                                     SegmentHeight="40"
+                                                     Stroke="{DynamicResource Outline}">
+                    <!-- Kolory z motywu (zamiast domyślnych Syncfusion): niewybrany – tekst jak na tle, wybrany – jak przycisk. -->
+                    <segmentedControl:SfSegmentedControl.TextStyle>
+                        <segmentedControl:SegmentTextStyle TextColor="{DynamicResource OnSurface}" />
+                    </segmentedControl:SfSegmentedControl.TextStyle>
+                    <segmentedControl:SfSegmentedControl.SelectionIndicatorSettings>
+                        <segmentedControl:SelectionIndicatorSettings Background="{DynamicResource Primary}"
+                                                                     TextColor="{DynamicResource OnPrimary}" />
+                    </segmentedControl:SfSegmentedControl.SelectionIndicatorSettings>
+                </segmentedControl:SfSegmentedControl>
             </Grid>
 
             <!-- Komunikaty: plan z pamięci (brak sieci) albo brak planu. -->
@@ -136,10 +148,18 @@
                     <Label Text="{Binding DateText}" Style="{StaticResource DetailLabel}" />
                     <Label Text="{Binding TimeRange}" Style="{StaticResource DetailLabel}" />
                     <Label Text="{Binding LocationText}" Style="{StaticResource DetailLabel}" />
-                    <HorizontalStackLayout Spacing="8" Margin="0,8,0,0">
+                    <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource DetailLabel}" FontAttributes="Italic" />
+                    <!-- Znaczniki: zajęcia dodane albo zmienione przez użytkownika. -->
+                    <Label Text="{loc:Translate Timetable_CustomBadge}" IsVisible="{Binding IsCustom}" FontSize="12" TextColor="{DynamicResource Primary}" />
+                    <Label Text="{loc:Translate Timetable_ModifiedBadge}" IsVisible="{Binding IsModified}" FontSize="12" TextColor="{DynamicResource Primary}" />
+                    <!-- Przyciski jeden pod drugim (styl przycisków aplikacji, jak w formularzu „Modyfikuj”). -->
+                    <VerticalStackLayout Spacing="8" Margin="0,8,0,0">
                         <Button Text="{loc:Translate Timetable_OpenInUsos}"
                                 IsVisible="{Binding HasUrl}"
                                 Clicked="OnOpenInUsosClicked" />
+                        <Button Text="{loc:Translate Timetable_OpenRemoteLink}"
+                                IsVisible="{Binding HasRemoteUrl}"
+                                Clicked="OnOpenRemoteLinkClicked" />
                         <!-- Ukryte zajęcia (widoczne przy „Pokaż ukryte”) można przywrócić, pozostałe – ukryć. -->
                         <Button Text="{loc:Translate Timetable_Hide}"
                                 IsVisible="{Binding CanHide}"
@@ -147,7 +167,20 @@
                         <Button Text="{loc:Translate Timetable_Restore}"
                                 IsVisible="{Binding IsHidden}"
                                 Clicked="OnRestoreClicked" />
-                    </HorizontalStackLayout>
+                        <!-- Zajęcia z USOS: „Modyfikuj”; własne: „Edytuj” i „Usuń”; zmienione: „Przywróć oryginał”. -->
+                        <Button Text="{loc:Translate Timetable_Modify}"
+                                IsVisible="{Binding CanModify}"
+                                Clicked="OnEditClicked" />
+                        <Button Text="{loc:Translate Timetable_Edit}"
+                                IsVisible="{Binding IsCustom}"
+                                Clicked="OnEditClicked" />
+                        <Button Text="{loc:Translate Timetable_RestoreOriginal}"
+                                IsVisible="{Binding IsModified}"
+                                Clicked="OnRestoreOriginalClicked" />
+                        <Button Text="{loc:Translate Timetable_Delete}"
+                                IsVisible="{Binding IsCustom}"
+                                Clicked="OnDeleteClicked" />
+                    </VerticalStackLayout>
                     <!-- Tylko w wersji Debug (ustawiane w kodzie): surowe wartości z USOS do sprawdzenia na telefonie. -->
                     <Label x:Name="DiagnosticLabel"
                            Text="{Binding DiagnosticText}"

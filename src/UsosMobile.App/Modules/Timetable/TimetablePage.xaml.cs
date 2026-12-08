@@ -48,6 +48,12 @@ public partial class TimetablePage : ContentPage
 		// ViewModel jest wspólny (singleton), a strona może powstać ponownie – subskrypcja tylko na czas widoczności.
 		_viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
+		// Arkusz szczegółów otwarty przy wyjściu z zakładki (szczegóły w ViewModelu są już zamknięte).
+		if (DetailsSheet.State != BottomSheetState.Hidden)
+		{
+			DetailsSheet.Close();
+		}
+
 		// Teksty przełącznika w bieżącym języku (język zmienia się na innej zakładce).
 		_syncingMode = true;
 		ModeSelector.ItemsSource = new[] { _localization["Timetable_Week"], _localization["Timetable_Day"] };
@@ -72,7 +78,9 @@ public partial class TimetablePage : ContentPage
 		_viewModel.CloseDetailsCommand.Execute(null);
 		_viewModel.CloseMenuCommand.Execute(null);
 		_viewModel.CloseParityDetailsCommand.Execute(null);
-		DetailsSheet.Close();
+
+		// Arkusza nie zamykamy tutaj: Close() animuje, a strona przy zmianie zakładki jest już odpięta od okna
+		// (animacja szuka IAnimationManager w kontenerze głównym i rzuca wyjątek). Zamyka go OnAppearing.
 
 		base.OnDisappearing();
 	}
@@ -151,4 +159,16 @@ public partial class TimetablePage : ContentPage
 
 	private async void OnRestoreClicked(object? sender, EventArgs e) =>
 		await _viewModel.RestoreSelectedCommand.ExecuteAsync(null);
+
+	private async void OnOpenRemoteLinkClicked(object? sender, EventArgs e) =>
+		await _viewModel.OpenRemoteLinkCommand.ExecuteAsync(null);
+
+	private async void OnEditClicked(object? sender, EventArgs e) =>
+		await _viewModel.EditSelectedCommand.ExecuteAsync(null);
+
+	private async void OnRestoreOriginalClicked(object? sender, EventArgs e) =>
+		await _viewModel.RestoreOriginalCommand.ExecuteAsync(null);
+
+	private async void OnDeleteClicked(object? sender, EventArgs e) =>
+		await _viewModel.DeleteSelectedCommand.ExecuteAsync(null);
 }

@@ -113,7 +113,8 @@ public sealed partial class TimetableViewModel
             return;
         }
 
-        var activities = _week?.Activities ?? Array.Empty<TimetableActivity>();
+        // Zajęcia tygodnia tak, jak widać je w planie (z własnymi i zmianami).
+        var activities = _items.Select(i => i.Activity).ToList();
         HideEditor = new HideRuleEditor(item.Activity, _localization, Today, rule =>
             activities.Count(a => rule.Matches(a, ParityOf(DateOnly.FromDateTime(a.Start)))));
         SelectedItem = null;

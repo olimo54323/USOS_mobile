@@ -14,6 +14,8 @@ public sealed class TimetableModule : IFeatureModule
 		new("timetable", "Nav_Timetable", typeof(TimetablePage), NavigationPlacement.Tab, Order: 10, Icon: "calendar_month.png", RequiresSignIn: true),
 		// Lista ukrytych zajęć – otwierana z menu ⋮ planu (sama trasa).
 		new(TimetableRoutes.HiddenRules, "Timetable_HiddenTitle", typeof(HiddenRulesPage), NavigationPlacement.RouteOnly, Order: 10, RequiresSignIn: true),
+		// Formularz zajęć – otwierany z „+” i ze szczegółów zajęć (sama trasa).
+		new(TimetableRoutes.ActivityForm, "Timetable_FormAddTitle", typeof(ActivityFormPage), NavigationPlacement.RouteOnly, Order: 20, RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)
@@ -27,5 +29,9 @@ public sealed class TimetableModule : IFeatureModule
 		services.AddTransient<HiddenRulesPage>();
 		// Singleton: nasłuchuje zmiany języka (opisy reguł).
 		services.AddSingleton<HiddenRulesViewModel>();
+
+		services.AddTransient<ActivityFormPage>();
+		// Singleton: ten sam formularz ustawia ekran planu (Start…) i pokazuje strona formularza.
+		services.AddSingleton<ActivityFormViewModel>();
 	}
 }

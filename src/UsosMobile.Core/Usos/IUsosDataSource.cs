@@ -36,4 +36,11 @@ public interface IUsosDataSource
         DateOnly start,
         int days,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Przedmioty użytkownika z aktywnych cykli (<c>services/courses/user</c>), bez powtórzeń, w kolejności z USOS.
+    /// </summary>
+    /// <param name="cancellationToken">Anulowanie.</param>
+    /// <exception cref="InvalidOperationException">Użytkownik nie jest zalogowany.</exception>
+    Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,6 +1,8 @@
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Places;
 using UsosMobile.Core.Settings;
 using UsosMobile.Core.Timetable;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Tests.Auth;
 using UsosMobile.Presentation.Tests.Fakes;
 using UsosMobile.Presentation.Tests.More;
@@ -28,8 +30,11 @@ public class TimetableViewModelTests
 
     // Osobny magazyn na klucz osoby, żeby testy ustawień parzystości widziały tylko swoje wpisy.
     private readonly InMemorySettingsStore _userKeySettings = new();
+    private readonly FakeCustomTimetableRepository _customRepository = new();
     private readonly AuthService _auth;
     private readonly HideRuleService _hideRules;
+    private readonly CustomTimetableService _customTimetable;
+    private readonly ActivityFormViewModel _form;
 
     // Klucz osoby z profilu FakeUsosDataSource (id 123456).
     private const string Owner = "polsl/123456";
@@ -37,7 +42,16 @@ public class TimetableViewModelTests
     public TimetableViewModelTests()
     {
         _auth = new AuthService(_tokens, new FakeAuthorizationFlow());
-        _hideRules = new HideRuleService(_hideRepository, new CurrentUserKey(_auth, _usos, _userKeySettings), _auth);
+        var userKey = new CurrentUserKey(_auth, _usos, _userKeySettings);
+        _hideRules = new HideRuleService(_hideRepository, userKey, _auth);
+        _customTimetable = new CustomTimetableService(_customRepository, userKey, _hideRules, _auth);
+        _form = new ActivityFormViewModel(
+            _customTimetable,
+            new UserCoursesService(_usos, _auth),
+            new PlacesCatalogService(new FakePlacesRepository(), new FakePlacesSource(), _auth, _time),
+            _localization,
+            _navigation,
+            _time);
     }
 
     private async Task<TimetableViewModel> CreateAsync()
@@ -48,7 +62,7 @@ public class TimetableViewModelTests
     }
 
     private TimetableViewModel New() =>
-        new(_repository, _auth, _localization, _settings, _browser, _hideRules, _navigation, _time);
+        new(_repository, _auth, _localization, _settings, _browser, _hideRules, _navigation, _customTimetable, _form, _time);
 
     private static TimetableActivity Lecture(DateOnly monday, string course = "Platforma .NET") =>
         Activity(monday.AddDays(2).ToDateTime(new TimeOnly(10, 0)), monday.AddDays(2).ToDateTime(new TimeOnly(11, 30)), course: course);
@@ -656,5 +670,115 @@ public class TimetableViewModelTests
 
         Assert.False(vm.IsHideDialogOpen);
         Assert.False(vm.IsUndoVisible);
+    }
+
+    // Konsultacje w czwartek 8.10.2026 12:00–13:00 (zajęcia własne, jednorazowo).
+    private static CustomActivity Consultation(long id = 0) =>
+        new(new LocalizedText("Konsultacje", "Konsultacje"), CustomActivityType.Consultation, new RecurrenceRule(RepeatKind.Once, new DateOnly(2026, 10, 8)), new TimeOnly(12, 0), new TimeOnly(13, 0))
+        {
+            Id = id,
+        };
+
+    [Fact]
+    public async Task ZajeciaWlasneZBazy_WPlanieObokZajecZUsos()
+    {
+        _customRepository.Activities[Owner] = [Consultation(id: 5)];
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, vm.Layout.Blocks.Count);
+        var custom = Assert.Single(vm.Items, i => i.IsCustom);
+        Assert.Equal(5, custom.Activity.CustomActivityId);
+        Assert.True(custom.HasMarker);
+        Assert.False(custom.CanModify);
+    }
+
+    [Fact]
+    public async Task Plus_OtwieraFormularzDodawaniaWWybranymDniu()
+    {
+        var vm = await CreateAsync();
+
+        await vm.AddActivityCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { TimetableRoutes.ActivityForm }, _navigation.Routes);
+        Assert.Equal(ActivityFormMode.Add, _form.Mode);
+        Assert.Equal(new DateTime(2026, 10, 7), _form.Date);
+    }
+
+    [Fact]
+    public async Task Modyfikuj_DlaWszystkich_ZmianaWidocznaIPrzywrocenieOryginalu()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+        await vm.EditSelectedCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.SelectedItem);
+        Assert.Equal(ActivityFormMode.ModifyUsos, _form.Mode);
+        Assert.Equal("427, BU/0022", _form.RoomQuery);
+        _form.Note = "Przyniesc laptopa";
+        _form.StartTime = new TimeSpan(10, 15, 0);
+        await _form.ApplyAllCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { TimetableRoutes.ActivityForm, ".." }, _navigation.Routes);
+        Assert.Equal(OverrideScope.Group, Assert.Single(_customRepository.Overrides[Owner]).Scope);
+
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        var item = Assert.Single(vm.Items);
+        Assert.True(item.IsModified);
+        Assert.Equal("Przyniesc laptopa", item.Activity.Note);
+        Assert.Equal(new DateTime(2026, 10, 7, 10, 15, 0), item.Activity.Start);
+        Assert.Equal(new DateTime(2026, 10, 7, 10, 0, 0), item.Original.Start);
+
+        vm.OpenItemCommand.Execute(item);
+        await vm.RestoreOriginalCommand.ExecuteAsync(null);
+
+        Assert.Empty(_customRepository.Overrides[Owner]);
+        Assert.False(Assert.Single(vm.Items).IsModified);
+        Assert.Null(vm.Items[0].Activity.Note);
+    }
+
+    [Fact]
+    public async Task Edytuj_ZajeciaWlasne_FormularzZDanymiZajec()
+    {
+        _customRepository.Activities[Owner] = [Consultation(id: 5)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+        await vm.EditSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(ActivityFormMode.EditCustom, _form.Mode);
+        Assert.True(_form.CanDelete);
+        Assert.Equal("Konsultacje", _form.OwnTitle);
+        Assert.Equal(new TimeSpan(12, 0, 0), _form.StartTime);
+    }
+
+    [Fact]
+    public async Task Usun_PoPotwierdzeniu_ZajeciaZnikaja()
+    {
+        _customRepository.Activities[Owner] = [Consultation(id: 5)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        _navigation.ConfirmAnswer = false;
+        vm.OpenItemCommand.Execute(Assert.Single(vm.Items));
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.Single(_customRepository.Activities[Owner]);
+        Assert.Single(vm.Items);
+
+        _navigation.ConfirmAnswer = true;
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _navigation.Confirmations.Count);
+        Assert.Empty(_customRepository.Activities[Owner]);
+        Assert.Empty(vm.Items);
+        Assert.False(vm.IsDetailsOpen);
     }
 }

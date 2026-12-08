@@ -104,4 +104,17 @@ internal sealed class ProfileUsosDataSource : IUsosDataSource
 
     public Task<IReadOnlyList<TimetableActivity>> GetStudentTimetableAsync(DateOnly start, int days, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<TimetableActivity>>([]);
+
+    // Przedmioty dla UserCoursesService; CoursesCalls – liczba pobrań, CoursesError – błąd sieci.
+    public IReadOnlyList<UserCourse> Courses { get; set; } = [];
+
+    public Exception? CoursesError { get; set; }
+
+    public int CoursesCalls { get; private set; }
+
+    public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default)
+    {
+        CoursesCalls++;
+        return CoursesError is { } error ? Task.FromException<IReadOnlyList<UserCourse>>(error) : Task.FromResult(Courses);
+    }
 }

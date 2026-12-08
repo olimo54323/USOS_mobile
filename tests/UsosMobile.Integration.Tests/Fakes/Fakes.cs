@@ -118,6 +118,9 @@ internal sealed class UnusedUsosDataSource : IUsosDataSource
         int days,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
+
+    public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("Scenariusz nie pobiera danych z USOS.");
 }
 
 // Moduł testowy z podanymi pozycjami nawigacji; niczego nie rejestruje.

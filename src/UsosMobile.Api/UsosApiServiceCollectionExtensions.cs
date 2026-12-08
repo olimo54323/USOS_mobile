@@ -4,6 +4,7 @@ using UsosMobile.Api.Client;
 using UsosMobile.Api.Data;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Places;
 using UsosMobile.Core.Usos;
 
 namespace UsosMobile.Api;
@@ -20,7 +21,8 @@ public static class UsosApiServiceCollectionExtensions
     /// <summary>
     /// Rejestruje <see cref="OAuthSigner"/>, wspólny <see cref="UsosRequestLimiter"/>, <see cref="UsosClient"/>
     /// z <c>HttpClient</c> z <c>IHttpClientFactory</c>, logowanie <see cref="IUsosAuthorizationFlow"/>,
-    /// listę uczelni <see cref="IUniversityDirectory"/> i dane użytkownika <see cref="IUsosDataSource"/>.
+    /// listę uczelni <see cref="IUniversityDirectory"/>, dane użytkownika <see cref="IUsosDataSource"/> i katalog sal
+    /// <see cref="IUsosPlacesSource"/>.
     /// </summary>
     /// <param name="services">Kontener usług.</param>
     /// <remarks>
@@ -36,7 +38,10 @@ public static class UsosApiServiceCollectionExtensions
         services.AddHttpClient<UsosClient>(HttpClientName, client => client.Timeout = RequestTimeout);
         services.AddSingleton<IUsosAuthorizationFlow, UsosAuthenticator>();
         services.AddSingleton<IUniversityDirectory, UsosUniversityDirectory>();
-        services.AddSingleton<IUsosDataSource, UsosDataSource>();
+        // Jeden obiekt za oboma interfejsami (dane użytkownika i katalog sal).
+        services.AddSingleton<UsosDataSource>();
+        services.AddSingleton<IUsosDataSource>(provider => provider.GetRequiredService<UsosDataSource>());
+        services.AddSingleton<IUsosPlacesSource>(provider => provider.GetRequiredService<UsosDataSource>());
 
         return services;
     }

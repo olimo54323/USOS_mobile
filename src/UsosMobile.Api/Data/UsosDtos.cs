@@ -87,3 +87,62 @@ internal sealed record ActivityDto(string? Type, string? StartTime, string? EndT
     /// <summary>Częstotliwość (tylko <c>classgroup</c>).</summary>
     public string? Frequency { get; init; }
 }
+
+/// <summary>
+/// Odpowiedź <c>courses/user</c> dla pól <c>course_editions[course_id|course_name|term_id]</c>: edycje przedmiotów
+/// pogrupowane po cyklach (klucz – identyfikator cyklu).
+/// </summary>
+/// <param name="CourseEditions">Edycje przedmiotów według cykli.</param>
+internal sealed record UserCoursesDto(Dictionary<string, List<CourseEditionDto>>? CourseEditions);
+
+/// <summary>Edycja przedmiotu (<c>course_edition</c>).</summary>
+/// <param name="CourseName">Nazwa przedmiotu.</param>
+/// <param name="TermId">Cykl.</param>
+internal sealed record CourseEditionDto(LangDictDto? CourseName, string? TermId)
+{
+    /// <summary>Identyfikator przedmiotu.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? CourseId { get; init; }
+}
+
+/// <summary>Jednostka z <c>fac/faculties</c> (pola <c>id|name|is_public</c>).</summary>
+/// <param name="Name">Nazwa.</param>
+/// <param name="IsPublic">Czy jednostka jest publiczna.</param>
+internal sealed record FacultyDto(LangDictDto? Name, bool? IsPublic)
+{
+    /// <summary>Identyfikator jednostki.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Id { get; init; }
+}
+
+/// <summary>Budynek z <c>geo/building_index</c> (pola <c>id|name</c>).</summary>
+/// <param name="Name">Nazwa budynku.</param>
+internal sealed record BuildingDto(LangDictDto? Name)
+{
+    /// <summary>Identyfikator budynku.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Id { get; init; }
+}
+
+/// <summary>Budynek z <c>geo/buildings2</c> z salami (pola <c>id|rooms[id|number|type|capacity]</c>).</summary>
+/// <param name="Rooms">Sale budynku.</param>
+internal sealed record BuildingRoomsDto(List<RoomDto>? Rooms)
+{
+    /// <summary>Identyfikator budynku.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Id { get; init; }
+}
+
+/// <summary>Sala (<c>geo/room</c>): typ <c>D</c> – dydaktyczna, <c>P</c> – pokój.</summary>
+/// <param name="Type">Typ sali.</param>
+/// <param name="Capacity">Liczba miejsc.</param>
+internal sealed record RoomDto(string? Type, int? Capacity)
+{
+    /// <summary>Identyfikator sali.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Id { get; init; }
+
+    /// <summary>Numer sali, np. <c>104B</c>.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Number { get; init; }
+}

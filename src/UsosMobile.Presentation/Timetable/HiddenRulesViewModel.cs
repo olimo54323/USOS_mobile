@@ -11,12 +11,20 @@ public static class TimetableRoutes
 {
     /// <summary>Lista ukrytych zajęć.</summary>
     public const string HiddenRules = "timetable-hidden";
+
+    /// <summary>Formularz zajęć: dodanie, edycja zajęć własnych, „Modyfikuj”.</summary>
+    public const string ActivityForm = "timetable-activity";
 }
 
 /// <summary>Pozycja listy ukrytych zajęć: opis reguły w bieżącym języku.</summary>
 /// <param name="Rule">Reguła.</param>
 /// <param name="Description">Opis, np. „Modelowanie cyfrowe – typ zajęć: Laboratorium, tylko tygodnie parzyste”.</param>
-public sealed record HiddenRuleItem(HideRule Rule, string Description);
+/// <param name="UserAddedText">Znacznik „dodane przez Ciebie” (zajęcia własne).</param>
+public sealed record HiddenRuleItem(HideRule Rule, string Description, string UserAddedText = "")
+{
+    /// <summary>Czy reguła ukrywa zajęcia dodane przez użytkownika (pokazać znacznik).</summary>
+    public bool IsUserAdded => Rule.IsUserAdded;
+}
 
 /// <summary>Ekran „Ukryte zajęcia”: reguły zalogowanej osoby z przywracaniem.</summary>
 public sealed class HiddenRulesViewModel : ObservableObject
@@ -114,7 +122,7 @@ public sealed class HiddenRulesViewModel : ObservableObject
     }
 
     private List<HiddenRuleItem> Describe(IEnumerable<HideRule> rules) =>
-        [.. rules.Select(rule => new HiddenRuleItem(rule, HideRuleDescriber.Describe(rule, _localization)))];
+        [.. rules.Select(rule => new HiddenRuleItem(rule, HideRuleDescriber.Describe(rule, _localization), _localization["Timetable_UserAdded"]))];
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {

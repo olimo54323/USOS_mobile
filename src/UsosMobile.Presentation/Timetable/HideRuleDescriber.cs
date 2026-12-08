@@ -31,6 +31,7 @@ public static class HideRuleDescriber
                     rule.Start?.ToString("d MMM, H:mm", culture) ?? ""),
                 HideTarget.Group => Format(culture, localization["Timetable_HideWhat_Group"], title, classType, rule.GroupNumber ?? ""),
                 HideTarget.ClassType => Format(culture, localization["Timetable_HideWhat_ClassType"], title, classType),
+                HideTarget.Custom => Format(culture, localization["Timetable_HideWhat_Custom"], title),
                 _ => Format(culture, localization["Timetable_HideWhat_Course"], title),
             },
         };

@@ -140,4 +140,70 @@ public class TimetableItemViewModelTests
 
         Assert.Equal(expected, item.ColorRole);
     }
+
+    private static TimetableActivity Custom(CustomActivityType type, ActivityLocation location, string? note = null) =>
+        new CustomActivity(new LocalizedText("Spotkanie koła", "Club meeting"), type, new RecurrenceRule(RepeatKind.Once, new DateOnly(2026, 10, 7)), new TimeOnly(18, 0), new TimeOnly(19, 0))
+        {
+            Id = 5,
+            Location = location,
+            Note = note,
+        }.ToActivity(new DateOnly(2026, 10, 7));
+
+    [Fact]
+    public void ZajeciaWlasne_ZdalnieZLinkiem()
+    {
+        var item = new TimetableItemViewModel(
+            Custom(CustomActivityType.Meeting, new ActivityLocation(LocationKind.Remote) { Text = "https://teams.example/k" }, "Agenda w mailu"),
+            _localization);
+
+        Assert.True(item.IsCustom);
+        Assert.False(item.CanModify);
+        Assert.True(item.HasMarker);
+        Assert.Equal("Spotkanie koła", item.Title);
+        Assert.Equal("pl:Timetable_CustomType_Meeting, pl:Timetable_Remote", item.Details);
+        Assert.Equal("pl:Timetable_Remote: https://teams.example/k", item.LocationText);
+        Assert.Equal(new Uri("https://teams.example/k"), item.RemoteUrl);
+        Assert.Equal("Agenda w mailu", item.NoteText);
+        Assert.True(item.HasNote);
+    }
+
+    [Fact]
+    public void ZajeciaWlasne_ZdalnieBezLinku_InneMiejsce()
+    {
+        var remote = new TimetableItemViewModel(Custom(CustomActivityType.Meeting, new ActivityLocation(LocationKind.Remote) { Text = "Discord koła" }), _localization);
+        var other = new TimetableItemViewModel(Custom(CustomActivityType.Meeting, new ActivityLocation(LocationKind.Other) { Text = "Biblioteka" }), _localization);
+
+        Assert.False(remote.HasRemoteUrl);
+        Assert.Equal("Biblioteka", other.LocationText);
+        Assert.Equal("pl:Timetable_CustomType_Meeting, Biblioteka", other.Details);
+        Assert.False(other.HasNote);
+    }
+
+    [Theory]
+    [InlineData(CustomActivityType.Lecture, ColorRole.ClassLecture)]
+    [InlineData(CustomActivityType.Lab, ColorRole.ClassLab)]
+    [InlineData(CustomActivityType.Test, ColorRole.ClassOther)]
+    [InlineData(CustomActivityType.Exam, ColorRole.ClassOther)]
+    public void ZajeciaWlasne_KolorZTypu(CustomActivityType type, ColorRole expected)
+    {
+        var item = new TimetableItemViewModel(Custom(type, ActivityLocation.None), _localization);
+
+        Assert.Equal(expected, item.ColorRole);
+    }
+
+    [Fact]
+    public void ZmienioneZajecia_OryginalIZnacznik()
+    {
+        var original = At(2026, 10, 7, 8, 0, 9, 30);
+        var change = ActivityOverride.ForOccurrence(original, original with { Note = "Sala 334" }) with { Id = 3 };
+        var shown = change.Apply(original);
+
+        var item = new TimetableItemViewModel(shown, _localization, original: original, modifiedBy: change);
+
+        Assert.True(item.IsModified);
+        Assert.True(item.HasMarker);
+        Assert.True(item.CanModify);
+        Assert.Same(original, item.Original);
+        Assert.Equal("Sala 334", item.NoteText);
+    }
 }

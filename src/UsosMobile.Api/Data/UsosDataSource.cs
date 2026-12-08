@@ -4,6 +4,7 @@ using UsosMobile.Api.Client;
 using UsosMobile.Api.Configuration;
 using UsosMobile.Api.OAuth;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Places;
 using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 
@@ -18,12 +19,31 @@ namespace UsosMobile.Api.Data;
 /// a wyjątek idzie dalej do wywołującego.</para>
 /// <para>Bez <c>ConfigureAwait(false)</c>: zdarzenie wygaśnięcia sesji ma przyjść na wątku wywołującego (UI).</para>
 /// </remarks>
-public sealed class UsosDataSource : IUsosDataSource
+public sealed class UsosDataSource : IUsosDataSource, IUsosPlacesSource
 {
     private const string UserMethod = "users/user";
     private const string TermsMethod = "terms/terms_index";
     private const string TimetableMethod = "tt/student";
     private const string UserFields = "id|first_name|last_name|student_number";
+    private const string CoursesMethod = "courses/user";
+    private const string CoursesFields = "course_editions[course_id|course_name|term_id]";
+    private const string SubfacultiesMethod = "fac/subfaculties_deep";
+    private const string FacultiesMethod = "fac/faculties";
+    private const string BuildingIndexMethod = "geo/building_index";
+    private const string BuildingsMethod = "geo/buildings2";
+    private const string FacultyNamePrefix = "Wydział ";
+
+    // Limity liczby identyfikatorów w jednym zapytaniu – apiref ich nie podaje, więc ostrożnie.
+    private const int FacultyBatchSize = 50;
+    private const int BuildingBatchSize = 20;
+
+    // Jednostka główna uczelni, pod którą leżą wydziały (PolSl: „R”, sprawdzone na żywym API w E3).
+    private static readonly Dictionary<string, string> RootFaculties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["polsl"] = "R",
+    };
+
+    private static readonly CultureInfo PolishCulture = CultureInfo.GetCultureInfo("pl-PL");
 
     // Pola wszystkich typów zajęć naraz; USOS zwraca każdemu typowi tylko jego pola.
     private const string TimetableFields =
@@ -110,6 +130,140 @@ public sealed class UsosDataSource : IUsosDataSource
             cancellationToken);
 
         return [.. activities.Select(ToActivity)];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await CallAsync(
+            CoursesMethod,
+            [new("active_terms_only", "true"), new("fields", CoursesFields)],
+            UsosJsonContext.Default.UserCoursesDto,
+            cancellationToken);
+
+        var courses = new List<UserCourse>();
+        foreach (var (termId, editions) in response.CourseEditions ?? new Dictionary<string, List<CourseEditionDto>>())
+        {
+            foreach (var edition in editions ?? [])
+            {
+                if (Blank(edition.CourseId) is { } courseId && courses.All(c => c.CourseId != courseId))
+                {
+                    courses.Add(new UserCourse(courseId, ToText(edition.CourseName) ?? new LocalizedText(courseId, courseId), edition.TermId ?? termId));
+                }
+            }
+        }
+
+        return courses;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Faculty>> GetFacultiesAsync(CancellationToken cancellationToken = default)
+    {
+        var session = _auth.Session ?? throw new InvalidOperationException("Użytkownik nie jest zalogowany do USOS.");
+        if (!RootFaculties.TryGetValue(session.UniversityId, out var root))
+        {
+            return [];
+        }
+
+        // Moduł fac nie ma listy wydziałów: wszystkie jednostki pod główną, a z nich publiczne „Wydział …”.
+        var unitIds = await CallAsync(
+            SubfacultiesMethod,
+            [new("fac_id", root)],
+            UsosJsonContext.Default.ListString,
+            cancellationToken);
+
+        var batches = await Task.WhenAll(unitIds.Distinct(StringComparer.Ordinal).Chunk(FacultyBatchSize).Select(ids => CallAsync(
+            FacultiesMethod,
+            [new("fac_ids", string.Join('|', ids)), new("fields", "id|name|is_public")],
+            UsosJsonContext.Default.DictionaryStringFacultyDto,
+            cancellationToken)));
+
+        return
+        [
+            .. batches
+                .SelectMany(batch => batch.Values)
+                .OfType<FacultyDto>()
+                .Where(f => f.IsPublic == true
+                    && Blank(f.Id) is not null
+                    && (f.Name?.Pl ?? "").StartsWith(FacultyNamePrefix, StringComparison.Ordinal))
+                .Select(f => new Faculty(f.Id!, ToText(f.Name)!))
+                .OrderBy(f => f.Name.Pl, StringComparer.Create(PolishCulture, ignoreCase: true)),
+        ];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Building>> GetBuildingsAsync(IReadOnlyList<string> facultyIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(facultyIds);
+
+        // Budynki osobno dla każdego wydziału – tak wiadomo, do którego należą (budynek może mieć kilka wydziałów).
+        var queries = new List<(string? FacultyId, KeyValuePair<string, string>[] Arguments)>();
+        if (facultyIds.Count == 0)
+        {
+            queries.Add((null, new KeyValuePair<string, string>[] { new("fields", "id|name") }));
+        }
+
+        foreach (var facultyId in facultyIds.Distinct(StringComparer.Ordinal))
+        {
+            queries.Add((facultyId, new KeyValuePair<string, string>[] { new("fac_ids", facultyId), new("fields", "id|name") }));
+        }
+
+        var results = await Task.WhenAll(queries.Select(async query => (
+            query.FacultyId,
+            Buildings: await CallAsync(BuildingIndexMethod, query.Arguments, UsosJsonContext.Default.ListBuildingDto, cancellationToken))));
+
+        var buildings = new Dictionary<string, (LocalizedText Name, List<string> Faculties)>(StringComparer.Ordinal);
+        foreach (var (facultyId, list) in results)
+        {
+            foreach (var building in list)
+            {
+                if (Blank(building.Id) is not { } id)
+                {
+                    continue;
+                }
+
+                if (!buildings.TryGetValue(id, out var entry))
+                {
+                    entry = (ToText(building.Name) ?? new LocalizedText(id, id), []);
+                    buildings[id] = entry;
+                }
+
+                if (facultyId is not null && !entry.Faculties.Contains(facultyId))
+                {
+                    entry.Faculties.Add(facultyId);
+                }
+            }
+        }
+
+        return [.. buildings.Select(b => new Building(b.Key, b.Value.Name, b.Value.Faculties))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Room>> GetRoomsAsync(IReadOnlyList<string> buildingIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(buildingIds);
+
+        var batches = await Task.WhenAll(buildingIds.Distinct(StringComparer.Ordinal).Chunk(BuildingBatchSize).Select(ids => CallAsync(
+            BuildingsMethod,
+            [new("building_ids", string.Join('|', ids)), new("fields", "id|rooms[id|number|type|capacity]")],
+            UsosJsonContext.Default.DictionaryStringBuildingRoomsDto,
+            cancellationToken)));
+
+        var rooms = new List<Room>();
+        foreach (var (buildingId, building) in batches.SelectMany(batch => batch))
+        {
+            foreach (var room in building?.Rooms ?? [])
+            {
+                // Tylko sale dydaktyczne (D); pokoje pracowników (P) nie są miejscem zajęć.
+                if (Blank(room.Id) is { } id && Blank(room.Number) is { } number
+                    && (room.Type is null || string.Equals(room.Type, "D", StringComparison.OrdinalIgnoreCase)))
+                {
+                    rooms.Add(new Room(id, number, Blank(building?.Id) ?? buildingId, room.Capacity));
+                }
+            }
+        }
+
+        return rooms;
     }
 
     private async Task<T> CallAsync<T>(

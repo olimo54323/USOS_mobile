@@ -21,7 +21,14 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:HiddenRuleItem">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,8">
-                            <Label Text="{Binding Description}" VerticalOptions="Center" />
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding Description}" />
+                                <!-- Znacznik reguł ukrywających zajęcia dodane przez użytkownika. -->
+                                <Label Text="{Binding UserAddedText}"
+                                       IsVisible="{Binding IsUserAdded}"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource Primary}" />
+                            </VerticalStackLayout>
                             <!-- Komenda jest na ViewModelu strony: szukamy jej w górę drzewa po typie BindingContext. -->
                             <Button Grid.Column="1"
                                     Text="{loc:Translate Timetable_Restore}"

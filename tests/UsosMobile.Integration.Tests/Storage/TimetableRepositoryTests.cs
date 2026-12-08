@@ -282,5 +282,8 @@ public sealed class TimetableRepositoryTests : IAsyncDisposable
 
         public Task<IReadOnlyList<AcademicTerm>> GetTermsAsync(bool activeOnly, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("Niepotrzebne w teście.");
+
+        public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Niepotrzebne w teście.");
     }
 }

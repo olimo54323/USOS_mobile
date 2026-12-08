@@ -16,6 +16,7 @@ public sealed class WeekTimetableView : GraphicsView, IDrawable
 	private const float TapTolerance = 12;
 	private const float SwipeDistance = 60;
 	private const float HiddenAlpha = 0.35f;
+	private const float MarkerSize = 8;
 
 	private WeekGeometry? _geometry;
 	private PointF? _touchStart;
@@ -199,6 +200,19 @@ public sealed class WeekTimetableView : GraphicsView, IDrawable
 				$"{item.Title}\n{item.TimeRange}\n{item.Details}",
 				rect.X + 3, rect.Y + 2, rect.Width - 6, rect.Height - 4,
 				HorizontalAlignment.Left, VerticalAlignment.Top, TextFlow.ClipBounds);
+
+			// Zajęcia dodane albo zmienione przez użytkownika: mały trójkąt w prawym górnym rogu.
+			if (item.HasMarker && rect.Width > MarkerSize * 2 && rect.Height > MarkerSize * 2)
+			{
+				var path = new PathF();
+				path.MoveTo(rect.Right - MarkerSize, rect.Top);
+				path.LineTo(rect.Right, rect.Top);
+				path.LineTo(rect.Right, rect.Top + MarkerSize);
+				path.Close();
+				canvas.FillColor = OnClassColor.WithAlpha(alpha);
+				canvas.FillPath(path);
+			}
+
 			canvas.RestoreState();
 		}
 	}

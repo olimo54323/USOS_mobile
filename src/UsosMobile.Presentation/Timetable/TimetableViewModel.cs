@@ -57,7 +57,9 @@ public sealed partial class TimetableViewModel : ObservableObject
     /// <param name="settings">Magazyn ustawień (parzystość semestru).</param>
     /// <param name="browser">Przeglądarka (strona zajęć w USOSweb).</param>
     /// <param name="hideRules">Reguły ukrycia zajęć.</param>
-    /// <param name="navigation">Nawigacja (lista ukrytych zajęć).</param>
+    /// <param name="navigation">Nawigacja (lista ukrytych zajęć, formularz zajęć).</param>
+    /// <param name="customTimetable">Zajęcia własne i zmiany terminów.</param>
+    /// <param name="form">Formularz zajęć (ustawiany przed przejściem na jego stronę).</param>
     /// <param name="time">Zegar; domyślnie systemowy.</param>
     public TimetableViewModel(
         ITimetableRepository repository,
@@ -67,6 +69,8 @@ public sealed partial class TimetableViewModel : ObservableObject
         IExternalBrowser browser,
         HideRuleService hideRules,
         INavigationService navigation,
+        CustomTimetableService customTimetable,
+        ActivityFormViewModel form,
         TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
@@ -76,6 +80,8 @@ public sealed partial class TimetableViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(hideRules);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(customTimetable);
+        ArgumentNullException.ThrowIfNull(form);
 
         _repository = repository;
         _auth = auth;
@@ -83,6 +89,8 @@ public sealed partial class TimetableViewModel : ObservableObject
         _browser = browser;
         _hideRules = hideRules;
         _navigation = navigation;
+        _customTimetable = customTimetable;
+        _form = form;
         _paritySettings = new SemesterParitySettings(settings);
         _time = time ?? TimeProvider.System;
 
@@ -129,9 +137,16 @@ public sealed partial class TimetableViewModel : ObservableObject
         RestoreSelectedCommand = new AsyncRelayCommand(RestoreSelectedAsync);
         OpenHiddenRulesCommand = new AsyncRelayCommand(OpenHiddenRulesAsync);
 
-        // Zdarzenie może przyjść z wątku w tle (np. przywrócenie na liście ukrytych) – tylko znacznik, reguły
-        // wczytają się ponownie przy następnym ładowaniu (wejście na zakładkę).
+        AddActivityCommand = new AsyncRelayCommand(AddActivityAsync);
+        EditSelectedCommand = new AsyncRelayCommand(EditSelectedAsync);
+        DeleteSelectedCommand = new AsyncRelayCommand(DeleteSelectedAsync);
+        RestoreOriginalCommand = new AsyncRelayCommand(RestoreOriginalAsync);
+        OpenRemoteLinkCommand = new AsyncRelayCommand(OpenRemoteLinkAsync);
+
+        // Zdarzenie może przyjść z wątku w tle (np. przywrócenie na liście ukrytych, zapis formularza) – tylko
+        // znacznik, dane wczytają się ponownie przy następnym ładowaniu (powrót na zakładkę).
         _hideRules.Changed += (_, _) => _rulesStale = true;
+        _customTimetable.Changed += (_, _) => _customStale = true;
         _localization.PropertyChanged += OnLanguageChanged;
         _auth.StateChanged += OnAuthStateChanged;
     }
@@ -435,6 +450,7 @@ public sealed partial class TimetableViewModel : ObservableObject
         {
             // Reguły ukrycia przed pokazaniem planu, żeby ukryte zajęcia nie mignęły (błąd nie blokuje planu).
             await EnsureRulesAsync(ct);
+            await EnsureCustomAsync(ct);
             if (ct.IsCancellationRequested)
             {
                 return;
@@ -530,13 +546,13 @@ public sealed partial class TimetableViewModel : ObservableObject
         OnPropertyChanged(nameof(IsPlaceholderVisible));
     }
 
-    // Zajęcia z USOS złożone z regułami ukrycia: ukryte zostają na liście z oznaczeniem (widok pomija je bez
-    // „Pokaż ukryte”).
+    // Zajęcia z USOS, zajęcia własne i zmiany terminów złożone z regułami ukrycia: ukryte zostają na liście
+    // z oznaczeniem (widok pomija je bez „Pokaż ukryte”).
     private IReadOnlyList<TimetableItemViewModel> CreateItems() =>
         _week is null
             ? []
-            : [.. TimetableComposer.Compose(_week.Activities.OrderBy(a => a.Start).ThenBy(a => a.End), _rules, ParityOf)
-                .Select(c => new TimetableItemViewModel(c.Activity, _localization, c.HiddenBy))];
+            : [.. TimetableComposer.ComposeWeek(_week.Monday, _week.Activities, _custom.Activities, _custom.Overrides, _rules, ParityOf)
+                .Select(c => new TimetableItemViewModel(c.Activity, _localization, c.HiddenBy, c.Original, c.ModifiedBy))];
 
     private WeekParity ParityOf(DateOnly day) =>
         WeekParityResolver.Resolve(day, _paritySettings.Get(SemesterCalendar.For(day)), _signals).Parity;
@@ -645,6 +661,8 @@ public sealed partial class TimetableViewModel : ObservableObject
             LastHidden = null;
             _rules = [];
             _rulesStale = true;
+            _custom = CustomTimetable.Empty;
+            _customStale = true;
             HasError = false;
             IsLoading = false;
             SetOffline(null);
@@ -663,7 +681,7 @@ public sealed partial class TimetableViewModel : ObservableObject
         // Otwarte szczegóły dostają teksty w nowym języku (te same zajęcia, nowy blok).
         if (_selectedItem is { } selected)
         {
-            SelectedItem = new TimetableItemViewModel(selected.Activity, _localization, selected.HiddenBy);
+            SelectedItem = new TimetableItemViewModel(selected.Activity, _localization, selected.HiddenBy, selected.Original, selected.ModifiedBy);
         }
 
         // Okienko ukrycia ma teksty z chwili otwarcia – zamykamy je zamiast przebudowywać w trakcie wyboru.

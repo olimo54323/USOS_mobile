@@ -1,0 +1,12 @@
+{
+  "course_editions": {
+    "2026/2027-Z": [
+      {"course_id": "RIA-2-PNET", "course_name": {"pl": "Platforma .NET", "en": ".NET Platform"}, "term_id": "2026/2027-Z"},
+      {"course_id": "RIA-2-MC", "course_name": {"pl": "Modelowanie cyfrowe", "en": ""}, "term_id": "2026/2027-Z"}
+    ],
+    "2026/2027": [
+      {"course_id": "RIA-2-PNET", "course_name": {"pl": "Platforma .NET", "en": ".NET Platform"}, "term_id": "2026/2027"},
+      {"course_id": 1234, "course_name": null, "term_id": "2026/2027"}
+    ]
+  }
+}

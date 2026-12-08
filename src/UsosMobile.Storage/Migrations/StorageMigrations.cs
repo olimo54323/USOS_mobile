@@ -9,5 +9,7 @@ public static class StorageMigrations
         new Migration001Initial(),
         new Migration002TimetableCache(),
         new Migration003HideRules(),
+        new Migration004CustomTimetable(),
+        new Migration005PlacesCatalog(),
     ];
 }

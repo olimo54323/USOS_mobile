@@ -7,7 +7,8 @@ using UsosMobile.Storage.Database;
 namespace UsosMobile.Storage.Timetable;
 
 /// <summary>
-/// Reguły ukrycia w tabeli <c>hide_rules</c> (<see cref="Migrations.Migration003HideRules"/>). Wylogowanie ich
+/// Reguły ukrycia w tabeli <c>hide_rules</c> (<see cref="Migrations.Migration003HideRules"/>; kolumna
+/// <c>custom_activity_id</c> od <see cref="Migrations.Migration004CustomTimetable"/>). Wylogowanie ich
 /// nie usuwa – należą do osoby (<c>owner_key</c>), nie do sesji.
 /// </summary>
 public sealed class HideRuleRepository : IHideRuleRepository
@@ -50,8 +51,9 @@ public sealed class HideRuleRepository : IHideRuleRepository
         var id = await connection.ExecuteScalarAsync<long>(
             """
             INSERT INTO hide_rules (owner_key, target, kind, start_time, unit_id, group_number, course_id, classtype_id,
-                                    title_pl, title_en, classtype_pl, classtype_en, from_date, to_date, parity, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                    title_pl, title_en, classtype_pl, classtype_en, from_date, to_date, parity, created_at,
+                                    custom_activity_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """,
             ownerKey,
@@ -69,7 +71,8 @@ public sealed class HideRuleRepository : IHideRuleRepository
             rule.From?.ToString(DateFormat, CultureInfo.InvariantCulture),
             rule.To?.ToString(DateFormat, CultureInfo.InvariantCulture),
             rule.Parity.ToString(),
-            rule.CreatedAt.ToString("O", CultureInfo.InvariantCulture)).ConfigureAwait(false);
+            rule.CreatedAt.ToString("O", CultureInfo.InvariantCulture),
+            rule.CustomActivityId).ConfigureAwait(false);
 
         return rule with { Id = id };
     }
@@ -113,6 +116,7 @@ public sealed class HideRuleRepository : IHideRuleRepository
             To = to,
             Parity = parity,
             CreatedAt = createdAt,
+            CustomActivityId = row.CustomActivityId,
         };
     }
 
@@ -204,5 +208,8 @@ public sealed class HideRuleRepository : IHideRuleRepository
 
         [Column("created_at")]
         public string CreatedAt { get; set; } = "";
+
+        [Column("custom_activity_id")]
+        public long? CustomActivityId { get; set; }
     }
 }

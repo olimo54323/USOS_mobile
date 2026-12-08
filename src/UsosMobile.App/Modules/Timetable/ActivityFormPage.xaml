@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Formularz zajęć: dodanie i edycja zajęć własnych oraz „Modyfikuj” zajęć z USOS (przedmiot, typ, miejsce,
+     termin, powtarzanie, notatka). Zapis i „Anuluj” wracają do planu. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             xmlns:settings="clr-namespace:UsosMobile.Presentation.Settings;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.Timetable.ActivityFormPage"
+             x:DataType="vm:ActivityFormViewModel"
+             Title="{Binding PageTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8,16,24" Spacing="6">
+
+            <!-- Przedmiot: z listy kursów (ostatnia pozycja „Inne” – własna nazwa); przy „Modyfikuj” – sama nazwa. -->
+            <Label Text="{loc:Translate Timetable_FormSubjectHeader}" Style="{StaticResource SectionHeader}" />
+            <Label Text="{Binding FixedTitle}" IsVisible="{Binding IsSubjectFixed}" FontSize="16" />
+            <Picker ItemsSource="{Binding SubjectNames}"
+                    SelectedIndex="{Binding SelectedSubjectIndex, Mode=TwoWay}"
+                    IsVisible="{Binding CanChooseSubject}" />
+            <Entry Text="{Binding OwnTitle, Mode=TwoWay}"
+                   Placeholder="{loc:Translate Timetable_FormOwnTitlePlaceholder}"
+                   IsVisible="{Binding IsOwnTitleVisible}" />
+
+            <!-- Typ zajęć własnych (kolor w planie). -->
+            <VerticalStackLayout IsVisible="{Binding CanChooseSubject}" Spacing="6">
+                <Label Text="{loc:Translate Timetable_FormTypeHeader}" Style="{StaticResource SectionHeader}" />
+                <Picker ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding SelectedTypeIndex, Mode=TwoWay}" />
+            </VerticalStackLayout>
+
+            <!-- Miejsce: sala (wydział i sala z podpowiedziami), zdalnie (link lub informacja) albo inne (tekst). -->
+            <Label Text="{loc:Translate Timetable_FormLocationHeader}" Style="{StaticResource SectionHeader}" />
+            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding LocationOptions}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="settings:SelectableOption">
+                        <RadioButton GroupName="activityLocation" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding IsRoom}" Spacing="4">
+                <Picker ItemsSource="{Binding FacultyNames}"
+                        SelectedIndex="{Binding SelectedFacultyIndex, Mode=TwoWay}"
+                        IsVisible="{Binding HasFaculties}" />
+                <Entry Text="{Binding RoomQuery, Mode=TwoWay}"
+                       Placeholder="{loc:Translate Timetable_FormRoomPlaceholder}"
+                       IsVisible="{Binding IsRoomEntryVisible}" />
+                <!-- Sala wybrana z listy: wyróżniona karta z „Zmień” (wraca do pola z podpowiedziami). -->
+                <Border IsVisible="{Binding HasSelectedRoom}"
+                        Padding="12,4,4,4"
+                        Stroke="{DynamicResource Primary}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 8"
+                        BackgroundColor="{DynamicResource PrimaryContainer}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Label VerticalOptions="Center" TextColor="{DynamicResource OnPrimaryContainer}" FontSize="14">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="✓ " FontAttributes="Bold" />
+                                    <Span Text="{Binding SelectedRoomText}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                        <Button Grid.Column="1"
+                                Text="{loc:Translate Timetable_FormChangeRoom}"
+                                Command="{Binding ChangeRoomCommand}"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource Primary}" />
+                    </Grid>
+                </Border>
+                <!-- Podpowiedzi pod polem; dotknięcie wybiera salę. -->
+                <Border IsVisible="{Binding HasSuggestions}"
+                        Padding="0"
+                        Stroke="{DynamicResource Outline}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 8"
+                        BackgroundColor="{DynamicResource SurfaceContainer}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Suggestions}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RoomSuggestion">
+                                <Label Text="{Binding Text}" Padding="12,10" FontSize="14">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding PickRoomCommand, Source={RelativeSource AncestorType={x:Type vm:ActivityFormViewModel}}, x:DataType=vm:ActivityFormViewModel}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Label.GestureRecognizers>
+                                </Label>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <Entry Text="{Binding RemoteText, Mode=TwoWay}"
+                   Placeholder="{loc:Translate Timetable_FormRemotePlaceholder}"
+                   Keyboard="Url"
+                   IsVisible="{Binding IsRemote}" />
+            <Entry Text="{Binding OtherText, Mode=TwoWay}"
+                   Placeholder="{loc:Translate Timetable_FormOtherPlaceholder}"
+                   IsVisible="{Binding IsOther}" />
+
+            <!-- Termin. -->
+            <Label Text="{loc:Translate Timetable_FormWhenHeader}" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                <Label Text="{loc:Translate Timetable_FormDate}" VerticalOptions="Center" />
+                <DatePicker Grid.Column="1" Date="{Binding Date, Mode=TwoWay}" />
+                <Label Grid.Row="1" Text="{loc:Translate Timetable_FormStart}" VerticalOptions="Center" />
+                <TimePicker Grid.Row="1" Grid.Column="1" Time="{Binding StartTime, Mode=TwoWay}" Format="HH:mm" />
+                <Label Grid.Row="2" Text="{loc:Translate Timetable_FormEnd}" VerticalOptions="Center" />
+                <TimePicker Grid.Row="2" Grid.Column="1" Time="{Binding EndTime, Mode=TwoWay}" Format="HH:mm" />
+            </Grid>
+
+            <!-- Powtarzanie (zajęcia własne). -->
+            <VerticalStackLayout IsVisible="{Binding CanChooseRepeat}" Spacing="4">
+                <Label Text="{loc:Translate Timetable_FormRepeatHeader}" Style="{StaticResource SectionHeader}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding RepeatOptions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="settings:SelectableOption">
+                            <RadioButton GroupName="activityRepeat" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding IsUntilVisible}">
+                    <Label Text="{loc:Translate Timetable_FormUntil}" VerticalOptions="Center" />
+                    <DatePicker Grid.Column="1" Date="{Binding Until, Mode=TwoWay}" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <!-- Tygodnie zajęć z USOS („Modyfikuj”): np. w USOS co tydzień, a naprawdę co dwa tygodnie. -->
+            <VerticalStackLayout IsVisible="{Binding CanChooseWeeks}" Spacing="4">
+                <Label Text="{loc:Translate Timetable_FormRepeatHeader}" Style="{StaticResource SectionHeader}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding WeeksOptions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="settings:SelectableOption">
+                            <RadioButton GroupName="activityWeeks" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Label Text="{loc:Translate Timetable_FormWeeksHint}" FontSize="12" TextColor="{DynamicResource OnSurfaceVariant}" />
+            </VerticalStackLayout>
+
+            <!-- Notatka. -->
+            <Label Text="{loc:Translate Timetable_FormNoteHeader}" Style="{StaticResource SectionHeader}" />
+            <Editor Text="{Binding Note, Mode=TwoWay}"
+                    Placeholder="{loc:Translate Timetable_FormNotePlaceholder}"
+                    AutoSize="TextChanges"
+                    MinimumHeightRequest="60" />
+
+            <Label Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" TextColor="{DynamicResource Error}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Error}" />
+
+            <!-- Przyciski: dodanie – „Zapisz”; edycja i „Modyfikuj” – „dla tego” / „dla wszystkich”. -->
+            <VerticalStackLayout Spacing="8" Margin="0,12,0,0">
+                <Button Text="{loc:Translate Timetable_FormSave}" Command="{Binding SaveCommand}" IsVisible="{Binding IsAddMode}" />
+                <Button Text="{loc:Translate Timetable_FormApplyOne}" Command="{Binding ApplyOneCommand}" IsVisible="{Binding IsApplyMode}" />
+                <Button Text="{loc:Translate Timetable_FormApplyAll}" Command="{Binding ApplyAllCommand}" IsVisible="{Binding CanApplyToAll}" />
+                <Button Text="{loc:Translate Common_Cancel}" Command="{Binding CancelCommand}" />
+                <Button Text="{loc:Translate Timetable_FormDelete}"
+                        Command="{Binding DeleteCommand}"
+                        IsVisible="{Binding CanDelete}"
+                        BackgroundColor="Transparent"
+                        TextColor="{DynamicResource Error}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -313,6 +313,7 @@ public class UsosClientTests
         Assert.False(provider.GetRequiredService<IUniversityDirectory>().IsConfigured);
         Assert.Same(provider.GetRequiredService<UsosRequestLimiter>(), provider.GetRequiredService<UsosRequestLimiter>());
         Assert.IsType<UsosDataSource>(provider.GetRequiredService<IUsosDataSource>());
+        Assert.Same(provider.GetRequiredService<IUsosDataSource>(), provider.GetRequiredService<UsosMobile.Core.Places.IUsosPlacesSource>());
     }
 
     // Magazyn sesji do testu kontenera (w aplikacji: SecretTokenStore na SecureStorage).

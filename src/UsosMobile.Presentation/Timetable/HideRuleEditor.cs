@@ -23,7 +23,8 @@ public enum HideWhen
 /// Okienko „Ukryj…” dla wybranych zajęć: kiedy (te zajęcia / od dnia / od–do), co (grupa / typ zajęć z przedmiotu /
 /// cały przedmiot), parzystość tygodni i podgląd, ile zajęć w pokazanym tygodniu zniknie.
 /// </summary>
-/// <remarks>Spotkania i egzaminy (bez grup) mają tylko „te zajęcia” – <see cref="CanChooseRange"/> = false.</remarks>
+/// <remarks>Spotkania i egzaminy (bez grup) mają tylko „te zajęcia” – <see cref="CanChooseRange"/> = false.
+/// Zajęcia własne: „co” to wszystkie terminy tych zajęć.</remarks>
 public sealed class HideRuleEditor : ObservableObject
 {
     private readonly ILocalizationService _localization;
@@ -75,6 +76,7 @@ public sealed class HideRuleEditor : ObservableObject
         {
             HideTarget.Group => Format(localization["Timetable_HideTarget_Group"], classType, activity.GroupNumber ?? ""),
             HideTarget.ClassType => Format(localization["Timetable_HideTarget_ClassType"], classType),
+            HideTarget.Custom => localization["Timetable_HideTarget_Custom"],
             _ => localization["Timetable_HideTarget_Course"],
         }, () => SetTarget(target)))];
 

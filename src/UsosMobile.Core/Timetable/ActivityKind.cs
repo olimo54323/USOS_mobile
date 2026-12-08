@@ -17,4 +17,7 @@ public enum ActivityKind
 
     /// <summary>Egzamin (<c>exam</c>).</summary>
     Exam,
+
+    /// <summary>Zajęcia własne dodane w aplikacji (<see cref="CustomActivity"/>), nie z USOS.</summary>
+    Custom,
 }

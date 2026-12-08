@@ -14,8 +14,10 @@ using UsosMobile.App.Services;
 using UsosMobile.App.Theming;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Auth;
+using UsosMobile.Core.Places;
 using UsosMobile.Core.Settings;
 using UsosMobile.Core.Timetable;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
@@ -23,6 +25,7 @@ using UsosMobile.Presentation.Navigation;
 using UsosMobile.Presentation.Theming;
 using UsosMobile.Storage.Database;
 using UsosMobile.Storage.Migrations;
+using UsosMobile.Storage.Places;
 using UsosMobile.Storage.Timetable;
 
 namespace UsosMobile.App;
@@ -113,6 +116,15 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IHideRuleRepository, HideRuleRepository>();
 		builder.Services.AddSingleton<CurrentUserKey>();
 		builder.Services.AddSingleton<HideRuleService>();
+
+		// Zajęcia własne i zmiany terminów („Modyfikuj”): w SQLite pod kluczem osoby, zostają po wylogowaniu.
+		builder.Services.AddSingleton<ICustomTimetableRepository, CustomTimetableRepository>();
+		builder.Services.AddSingleton<CustomTimetableService>();
+
+		// Formularz zajęć: przedmioty osoby (z USOS raz na sesję) i katalog wydziałów, budynków i sal (w SQLite).
+		builder.Services.AddSingleton<UserCoursesService>();
+		builder.Services.AddSingleton<IPlacesCatalogRepository, PlacesCatalogRepository>();
+		builder.Services.AddSingleton<PlacesCatalogService>();
 
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());

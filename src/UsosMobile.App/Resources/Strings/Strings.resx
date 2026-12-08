@@ -440,4 +440,248 @@
     <value>tylko tygodnie parzyste</value>
     <comment>Opis reguły: parzystość</comment>
   </data>
+  <data name="Timetable_HideTarget_Custom" xml:space="preserve">
+    <value>Wszystkie terminy tych zajęć</value>
+    <comment>Okienko ukrycia zajęć własnych: wszystkie terminy</comment>
+  </data>
+  <data name="Timetable_HideWhat_Custom" xml:space="preserve">
+    <value>{0} – wszystkie terminy</value>
+    <comment>Opis reguły: zajęcia własne; {0} – nazwa</comment>
+  </data>
+  <data name="Timetable_UserAdded" xml:space="preserve">
+    <value>dodane przez Ciebie</value>
+    <comment>Znacznik na liście ukrytych: reguła ukrywa zajęcia własne</comment>
+  </data>
+  <data name="Timetable_CustomBadge" xml:space="preserve">
+    <value>Dodane przez Ciebie</value>
+    <comment>Szczegóły zajęć własnych: znacznik</comment>
+  </data>
+  <data name="Timetable_ModifiedBadge" xml:space="preserve">
+    <value>Zmienione przez Ciebie</value>
+    <comment>Szczegóły zmienionych zajęć: znacznik</comment>
+  </data>
+  <data name="Timetable_Remote" xml:space="preserve">
+    <value>Zdalnie</value>
+    <comment>Miejsce zajęć: zdalnie</comment>
+  </data>
+  <data name="Timetable_Add" xml:space="preserve">
+    <value>Dodaj zajęcia</value>
+    <comment>Ikona „+” na pasku planu (tekst dla czytnika ekranu)</comment>
+  </data>
+  <data name="Timetable_Modify" xml:space="preserve">
+    <value>Modyfikuj</value>
+    <comment>Szczegóły zajęć z USOS: zmiana sali, godzin, notatki</comment>
+  </data>
+  <data name="Timetable_Edit" xml:space="preserve">
+    <value>Edytuj</value>
+    <comment>Szczegóły zajęć własnych: edycja</comment>
+  </data>
+  <data name="Timetable_Delete" xml:space="preserve">
+    <value>Usuń</value>
+    <comment>Szczegóły zajęć własnych: usunięcie</comment>
+  </data>
+  <data name="Timetable_RestoreOriginal" xml:space="preserve">
+    <value>Przywróć oryginał</value>
+    <comment>Szczegóły zmienionych zajęć: usunięcie zmiany</comment>
+  </data>
+  <data name="Timetable_OpenRemoteLink" xml:space="preserve">
+    <value>Otwórz link</value>
+    <comment>Szczegóły zajęć zdalnych: link do spotkania</comment>
+  </data>
+  <data name="Timetable_CustomType_Lecture" xml:space="preserve">
+    <value>Wykład</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Lab" xml:space="preserve">
+    <value>Laboratorium</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Exercise" xml:space="preserve">
+    <value>Ćwiczenia</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Seminar" xml:space="preserve">
+    <value>Seminarium / projekt</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Test" xml:space="preserve">
+    <value>Kolokwium</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Exam" xml:space="preserve">
+    <value>Egzamin</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Consultation" xml:space="preserve">
+    <value>Konsultacje</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Meeting" xml:space="preserve">
+    <value>Spotkanie</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_CustomType_Other" xml:space="preserve">
+    <value>Inne</value>
+    <comment>Typ zajęć własnych</comment>
+  </data>
+  <data name="Timetable_FormAddTitle" xml:space="preserve">
+    <value>Dodaj zajęcia</value>
+    <comment>Formularz zajęć: nagłówek przy dodawaniu</comment>
+  </data>
+  <data name="Timetable_FormEditTitle" xml:space="preserve">
+    <value>Edytuj zajęcia</value>
+    <comment>Formularz zajęć: nagłówek przy edycji zajęć własnych</comment>
+  </data>
+  <data name="Timetable_FormModifyTitle" xml:space="preserve">
+    <value>Modyfikuj zajęcia</value>
+    <comment>Formularz zajęć: nagłówek przy zmianie zajęć z USOS</comment>
+  </data>
+  <data name="Timetable_FormSubjectHeader" xml:space="preserve">
+    <value>Przedmiot</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormSubjectOther" xml:space="preserve">
+    <value>Inne (wpisz nazwę)</value>
+    <comment>Formularz zajęć: przedmiot spoza listy kursów</comment>
+  </data>
+  <data name="Timetable_FormOwnTitlePlaceholder" xml:space="preserve">
+    <value>Np. konsultacje z promotorem</value>
+    <comment>Formularz zajęć: podpowiedź pola nazwy</comment>
+  </data>
+  <data name="Timetable_FormTypeHeader" xml:space="preserve">
+    <value>Typ</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormLocationHeader" xml:space="preserve">
+    <value>Miejsce</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormLocationRoom" xml:space="preserve">
+    <value>Sala</value>
+    <comment>Formularz zajęć: miejsce – sala</comment>
+  </data>
+  <data name="Timetable_FormLocationRemote" xml:space="preserve">
+    <value>Zdalnie</value>
+    <comment>Formularz zajęć: miejsce – zdalnie</comment>
+  </data>
+  <data name="Timetable_FormLocationOther" xml:space="preserve">
+    <value>Inne</value>
+    <comment>Formularz zajęć: miejsce – inne</comment>
+  </data>
+  <data name="Timetable_FormRemotePlaceholder" xml:space="preserve">
+    <value>Link do spotkania lub informacja (nieobowiązkowe)</value>
+    <comment>Formularz zajęć: pole zajęć zdalnych</comment>
+  </data>
+  <data name="Timetable_FormOtherPlaceholder" xml:space="preserve">
+    <value>Gdzie się odbywają?</value>
+    <comment>Formularz zajęć: pole innego miejsca</comment>
+  </data>
+  <data name="Timetable_FormAllFaculties" xml:space="preserve">
+    <value>Wszystkie wydziały</value>
+    <comment>Formularz zajęć: wybór wydziału – bez zawężania</comment>
+  </data>
+  <data name="Timetable_FormRoomPlaceholder" xml:space="preserve">
+    <value>Numer sali lub budynek</value>
+    <comment>Formularz zajęć: pole sali z podpowiedziami</comment>
+  </data>
+  <data name="Timetable_FormChangeRoom" xml:space="preserve">
+    <value>Zmień</value>
+    <comment>Formularz zajęć: przycisk na karcie sali wybranej z listy</comment>
+  </data>
+  <data name="Timetable_FormWeeksHint" xml:space="preserve">
+    <value>Dotyczy „Zastosuj dla wszystkich”; terminy w pozostałych tygodniach znikną z planu.</value>
+    <comment>Formularz „Modyfikuj”: objaśnienie wyboru tygodni</comment>
+  </data>
+  <data name="Timetable_FormWhenHeader" xml:space="preserve">
+    <value>Termin</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormDate" xml:space="preserve">
+    <value>Dzień</value>
+    <comment>Formularz zajęć: dzień</comment>
+  </data>
+  <data name="Timetable_FormStart" xml:space="preserve">
+    <value>Od</value>
+    <comment>Formularz zajęć: godzina rozpoczęcia</comment>
+  </data>
+  <data name="Timetable_FormEnd" xml:space="preserve">
+    <value>Do</value>
+    <comment>Formularz zajęć: godzina zakończenia</comment>
+  </data>
+  <data name="Timetable_FormRepeatHeader" xml:space="preserve">
+    <value>Powtarzanie</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormRepeatOnce" xml:space="preserve">
+    <value>Jednorazowo</value>
+    <comment>Formularz zajęć: powtarzanie</comment>
+  </data>
+  <data name="Timetable_FormRepeatWeekly" xml:space="preserve">
+    <value>Co tydzień</value>
+    <comment>Formularz zajęć: powtarzanie</comment>
+  </data>
+  <data name="Timetable_FormRepeatOdd" xml:space="preserve">
+    <value>W tygodnie nieparzyste</value>
+    <comment>Formularz zajęć: powtarzanie</comment>
+  </data>
+  <data name="Timetable_FormRepeatEven" xml:space="preserve">
+    <value>W tygodnie parzyste</value>
+    <comment>Formularz zajęć: powtarzanie</comment>
+  </data>
+  <data name="Timetable_FormUntil" xml:space="preserve">
+    <value>Do dnia</value>
+    <comment>Formularz zajęć: koniec powtarzania</comment>
+  </data>
+  <data name="Timetable_FormNoteHeader" xml:space="preserve">
+    <value>Notatka</value>
+    <comment>Formularz zajęć: nagłówek sekcji</comment>
+  </data>
+  <data name="Timetable_FormNotePlaceholder" xml:space="preserve">
+    <value>Nieobowiązkowa</value>
+    <comment>Formularz zajęć: podpowiedź pola notatki</comment>
+  </data>
+  <data name="Timetable_FormSave" xml:space="preserve">
+    <value>Zapisz</value>
+    <comment>Formularz zajęć: zapis nowych zajęć</comment>
+  </data>
+  <data name="Timetable_FormApplyOne" xml:space="preserve">
+    <value>Zastosuj dla tego</value>
+    <comment>Formularz zajęć: zmiana jednego terminu</comment>
+  </data>
+  <data name="Timetable_FormApplyAll" xml:space="preserve">
+    <value>Zastosuj dla wszystkich</value>
+    <comment>Formularz zajęć: zmiana wszystkich terminów</comment>
+  </data>
+  <data name="Timetable_FormDelete" xml:space="preserve">
+    <value>Usuń</value>
+    <comment>Formularz zajęć: usunięcie zajęć własnych</comment>
+  </data>
+  <data name="Timetable_FormDeleteTitle" xml:space="preserve">
+    <value>Usunąć zajęcia?</value>
+    <comment>Potwierdzenie usunięcia zajęć własnych: tytuł</comment>
+  </data>
+  <data name="Timetable_FormDeleteMessage" xml:space="preserve">
+    <value>„{0}” zniknie z planu razem ze wszystkimi terminami.</value>
+    <comment>Potwierdzenie usunięcia zajęć własnych; {0} – nazwa</comment>
+  </data>
+  <data name="Timetable_FormErrorTitle" xml:space="preserve">
+    <value>Wpisz nazwę zajęć.</value>
+    <comment>Formularz zajęć: brak nazwy przy „Inne”</comment>
+  </data>
+  <data name="Timetable_FormErrorTime" xml:space="preserve">
+    <value>Koniec musi być później niż początek.</value>
+    <comment>Formularz zajęć: błędne godziny</comment>
+  </data>
+  <data name="Timetable_FormErrorUntil" xml:space="preserve">
+    <value>Data „do dnia” nie może być wcześniejsza niż dzień zajęć.</value>
+    <comment>Formularz zajęć: błędny koniec powtarzania</comment>
+  </data>
+  <data name="Timetable_FormErrorDayForAll" xml:space="preserve">
+    <value>Dzień można zmienić tylko dla tego terminu.</value>
+    <comment>Formularz „Modyfikuj”: zmiana dnia przy „dla wszystkich”</comment>
+  </data>
+  <data name="Timetable_FormSaveError" xml:space="preserve">
+    <value>Nie udało się zapisać. Spróbuj ponownie.</value>
+    <comment>Formularz zajęć: błąd zapisu</comment>
+  </data>
 </root>

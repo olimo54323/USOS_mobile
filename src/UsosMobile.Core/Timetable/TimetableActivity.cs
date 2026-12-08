@@ -59,4 +59,25 @@ public sealed record TimetableActivity(
 
     /// <summary>Częstotliwość zajęć grupy.</summary>
     public ActivityFrequency Frequency { get; init; } = ActivityFrequency.Unknown;
+
+    /// <summary>
+    /// Rodzaj miejsca: sala (pola budynku i sali, także puste – zajęcia z USOS), zdalnie albo inne miejsce
+    /// opisane w <see cref="LocationText"/>.
+    /// </summary>
+    public LocationKind LocationKind { get; init; } = LocationKind.Room;
+
+    /// <summary>Zdalnie: link lub informacja o spotkaniu; inne miejsce: jego opis. Może być pusty.</summary>
+    public string? LocationText { get; init; }
+
+    /// <summary>Notatka użytkownika.</summary>
+    public string? Note { get; init; }
+
+    /// <summary>Identyfikator zajęć własnych, z których powstał ten termin (tylko <see cref="ActivityKind.Custom"/>).</summary>
+    public long? CustomActivityId { get; init; }
+
+    /// <summary>Typ zajęć własnych (kolor i nazwa typu).</summary>
+    public CustomActivityType? CustomType { get; init; }
+
+    /// <summary>Czy termin został zmieniony przez użytkownika („Modyfikuj”, edycja jednego terminu).</summary>
+    public bool IsModified { get; init; }
 }

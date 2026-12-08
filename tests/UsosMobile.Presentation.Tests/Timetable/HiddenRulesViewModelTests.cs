@@ -1,6 +1,7 @@
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
 using UsosMobile.Core.Timetable;
+using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Tests.Auth;
 using UsosMobile.Presentation.Tests.Fakes;
 using UsosMobile.Presentation.Tests.More;
@@ -53,6 +54,23 @@ public class HiddenRulesViewModelTests
             vm.Items.Select(i => i.Description));
         Assert.False(vm.IsEmpty);
         Assert.False(vm.HasError);
+    }
+
+    [Fact]
+    public async Task ZajeciaWlasne_ZnacznikDodanePrzezCiebie()
+    {
+        var custom = new CustomActivity(new LocalizedText("Konsultacje", "Konsultacje"), CustomActivityType.Consultation, new RecurrenceRule(RepeatKind.Weekly, new DateOnly(2026, 10, 7)), new TimeOnly(12, 0), new TimeOnly(13, 0))
+        {
+            Id = 5,
+        };
+        var customRule = HideRule.For(custom.ToActivity(new DateOnly(2026, 10, 7)), HideTarget.Custom) with { Id = 2 };
+        _repository.Rules[Owner] = [Rule(1, HideTarget.Course), customRule];
+        var vm = await CreateAsync();
+
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { false, true }, vm.Items.Select(i => i.IsUserAdded));
+        Assert.Equal("pl:Timetable_UserAdded", vm.Items[1].UserAddedText);
     }
 
     [Fact]

@@ -38,4 +38,13 @@ internal sealed class FakeUsosDataSource : IUsosDataSource
         int days,
         CancellationToken cancellationToken = default) =>
         Error is null ? Task.FromResult(Timetable) : Task.FromException<IReadOnlyList<TimetableActivity>>(Error);
+
+    /// <summary>Przedmioty zwracane przez <see cref="GetUserCoursesAsync"/>.</summary>
+    public IReadOnlyList<UserCourse> Courses { get; set; } = [];
+
+    /// <summary>Błąd pobrania przedmiotów (osobno od <see cref="Error"/>, żeby profil dalej działał).</summary>
+    public Exception? CoursesError { get; set; }
+
+    public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default) =>
+        CoursesError is null ? Task.FromResult(Courses) : Task.FromException<IReadOnlyList<UserCourse>>(CoursesError);
 }
