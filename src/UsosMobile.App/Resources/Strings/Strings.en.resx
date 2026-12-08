@@ -126,4 +126,52 @@
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Timetable_WeekHeader" xml:space="preserve">
+    <value>Week {0} · {1} · {2}</value>
+  </data>
+  <data name="Timetable_Odd" xml:space="preserve">
+    <value>odd</value>
+  </data>
+  <data name="Timetable_Even" xml:space="preserve">
+    <value>even</value>
+  </data>
+  <data name="Timetable_ParitySource_Usos" xml:space="preserve">
+    <value>parity from USOS</value>
+  </data>
+  <data name="Timetable_ParitySource_Default" xml:space="preserve">
+    <value>default parity (week 1 odd)</value>
+  </data>
+  <data name="Timetable_ParitySource_Manual" xml:space="preserve">
+    <value>parity set manually</value>
+  </data>
+  <data name="Timetable_ParitySetting_Auto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Timetable_ParitySetting_StartsOdd" xml:space="preserve">
+    <value>Semester starts with an odd week</value>
+  </data>
+  <data name="Timetable_ParitySetting_StartsEven" xml:space="preserve">
+    <value>Semester starts with an even week</value>
+  </data>
+  <data name="Timetable_ParitySetting_LockedByUsos" xml:space="preserve">
+    <value>Parity is set by USOS based on fortnightly classes.</value>
+  </data>
+  <data name="Timetable_Offline" xml:space="preserve">
+    <value>Could not refresh the timetable – data from {0}</value>
+  </data>
+  <data name="Timetable_LoadError" xml:space="preserve">
+    <value>Could not load the timetable. Check your connection and try again.</value>
+  </data>
+  <data name="Timetable_EmptyWeek" xml:space="preserve">
+    <value>No classes this week</value>
+  </data>
+  <data name="Timetable_EmptyDay" xml:space="preserve">
+    <value>No classes on this day</value>
+  </data>
+  <data name="Timetable_Group" xml:space="preserve">
+    <value>gr. {0}</value>
+  </data>
+  <data name="Timetable_Building" xml:space="preserve">
+    <value>bldg. {0}</value>
+  </data>
 </root>

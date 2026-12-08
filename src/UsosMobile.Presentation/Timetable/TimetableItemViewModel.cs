@@ -1,0 +1,100 @@
+using System.Globalization;
+using UsosMobile.Core.Timetable;
+using UsosMobile.Presentation.Localization;
+using UsosMobile.Presentation.Theming;
+
+namespace UsosMobile.Presentation.Timetable;
+
+/// <summary>
+/// Blok zajęć w planie: teksty w bieżącym języku i kolor z motywu. Niezmienny – po zmianie języka
+/// <see cref="TimetableViewModel"/> tworzy bloki od nowa.
+/// </summary>
+public sealed class TimetableItemViewModel
+{
+    /// <summary>Tworzy blok dla zajęć.</summary>
+    /// <param name="activity">Zajęcia z USOS.</param>
+    /// <param name="localization">Teksty i bieżący język.</param>
+    public TimetableItemViewModel(TimetableActivity activity, ILocalizationService localization)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        ArgumentNullException.ThrowIfNull(localization);
+
+        var language = localization.CurrentLanguageCode;
+        Activity = activity;
+        Title = activity.CourseName?.Get(language) is { Length: > 0 } course ? course : activity.Name.Get(language);
+        Details = BuildDetails(activity, language, localization);
+        TimeRange = string.Create(CultureInfo.InvariantCulture, $"{activity.Start:H:mm}–{activity.End:H:mm}");
+        Category = ClassTypeCategories.FromClassTypeId(activity.ClassTypeId);
+        ColorRole = Category switch
+        {
+            ClassTypeCategory.Lecture => ColorRole.ClassLecture,
+            ClassTypeCategory.Lab => ColorRole.ClassLab,
+            ClassTypeCategory.Exercise => ColorRole.ClassExercise,
+            ClassTypeCategory.Seminar => ColorRole.ClassSeminar,
+            _ => ColorRole.ClassOther,
+        };
+    }
+
+    /// <summary>Zajęcia, z których powstał blok.</summary>
+    public TimetableActivity Activity { get; }
+
+    /// <summary>Dzień zajęć.</summary>
+    public DateOnly Day => DateOnly.FromDateTime(Activity.Start);
+
+    /// <summary>Początek (czas lokalny Warszawy).</summary>
+    public DateTime Start => Activity.Start;
+
+    /// <summary>Koniec (czas lokalny Warszawy).</summary>
+    public DateTime End => Activity.End;
+
+    /// <summary>Nazwa przedmiotu, a bez niej ogólna nazwa zajęć.</summary>
+    public string Title { get; }
+
+    /// <summary>Opis jak w USOSweb, np. „LAB, gr. 1 (427, bud. BU/0022)”; brakujące części są pomijane.</summary>
+    public string Details { get; }
+
+    /// <summary>Godziny, np. „13:30–16:45”.</summary>
+    public string TimeRange { get; }
+
+    /// <summary>Kategoria typu zajęć.</summary>
+    public ClassTypeCategory Category { get; }
+
+    /// <summary>Rola koloru bloku w motywie.</summary>
+    public ColorRole ColorRole { get; }
+
+    private static string BuildDetails(TimetableActivity activity, string language, ILocalizationService localization)
+    {
+        var what = new List<string>();
+        if ((activity.ClassTypeId ?? activity.ClassTypeName?.Get(language)) is { Length: > 0 } type)
+        {
+            what.Add(type);
+        }
+
+        if (activity.GroupNumber is { Length: > 0 } group)
+        {
+            what.Add(Format(localization["Timetable_Group"], group));
+        }
+
+        var where = new List<string>();
+        if (activity.RoomNumber is { Length: > 0 } room)
+        {
+            where.Add(room);
+        }
+
+        if (activity.BuildingId is { Length: > 0 } building)
+        {
+            where.Add(Format(localization["Timetable_Building"], building));
+        }
+
+        var whatText = string.Join(", ", what);
+        var whereText = string.Join(", ", where);
+        return (whatText.Length, whereText.Length) switch
+        {
+            (0, _) => whereText,
+            (_, 0) => whatText,
+            _ => $"{whatText} ({whereText})",
+        };
+    }
+
+    private static string Format(string format, string value) => string.Format(CultureInfo.CurrentCulture, format, value);
+}

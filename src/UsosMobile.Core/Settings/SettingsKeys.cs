@@ -20,4 +20,7 @@ public static class SettingsKeys
     /// <summary>Klucz uczelni wybranej przy ostatnim udanym logowaniu.</summary>
     /// <remarks>Poza <see cref="AppSettings"/>: zapis z ekranu ustawień nie może go nadpisać.</remarks>
     public const string University = "auth.universityId";
+
+    /// <summary>Początek klucza ustawienia parzystości semestru; dalej identyfikator semestru, np. <c>2026-Z</c>.</summary>
+    public const string TimetableParityPrefix = "timetable.parity.";
 }

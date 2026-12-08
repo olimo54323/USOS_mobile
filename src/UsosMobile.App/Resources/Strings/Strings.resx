@@ -164,4 +164,68 @@
     <value>Anuluj</value>
     <comment>Przycisk anulowania</comment>
   </data>
+  <data name="Timetable_WeekHeader" xml:space="preserve">
+    <value>Tydzień {0} · {1} · {2}</value>
+    <comment>Nagłówek planu; {0} – numer tygodnia w semestrze, {1} – parzystość, {2} – zakres dat</comment>
+  </data>
+  <data name="Timetable_Odd" xml:space="preserve">
+    <value>nieparzysty</value>
+    <comment>Parzystość tygodnia w nagłówku planu</comment>
+  </data>
+  <data name="Timetable_Even" xml:space="preserve">
+    <value>parzysty</value>
+    <comment>Parzystość tygodnia w nagłówku planu</comment>
+  </data>
+  <data name="Timetable_ParitySource_Usos" xml:space="preserve">
+    <value>parzystość według USOS</value>
+    <comment>Źródło parzystości pod nagłówkiem planu</comment>
+  </data>
+  <data name="Timetable_ParitySource_Default" xml:space="preserve">
+    <value>parzystość domyślna (tydzień 1 nieparzysty)</value>
+    <comment>Źródło parzystości pod nagłówkiem planu</comment>
+  </data>
+  <data name="Timetable_ParitySource_Manual" xml:space="preserve">
+    <value>parzystość ustawiona ręcznie</value>
+    <comment>Źródło parzystości pod nagłówkiem planu</comment>
+  </data>
+  <data name="Timetable_ParitySetting_Auto" xml:space="preserve">
+    <value>Automatycznie</value>
+    <comment>Opcja parzystości semestru</comment>
+  </data>
+  <data name="Timetable_ParitySetting_StartsOdd" xml:space="preserve">
+    <value>Semestr zaczyna się od tygodnia nieparzystego</value>
+    <comment>Opcja parzystości semestru</comment>
+  </data>
+  <data name="Timetable_ParitySetting_StartsEven" xml:space="preserve">
+    <value>Semestr zaczyna się od tygodnia parzystego</value>
+    <comment>Opcja parzystości semestru</comment>
+  </data>
+  <data name="Timetable_ParitySetting_LockedByUsos" xml:space="preserve">
+    <value>Parzystość ustala USOS na podstawie zajęć odbywających się co dwa tygodnie.</value>
+    <comment>Objaśnienie przy nieaktywnym ustawieniu parzystości</comment>
+  </data>
+  <data name="Timetable_Offline" xml:space="preserve">
+    <value>Nie udało się odświeżyć planu – dane z {0}</value>
+    <comment>Baner offline; {0} – data i godzina pobrania planu</comment>
+  </data>
+  <data name="Timetable_LoadError" xml:space="preserve">
+    <value>Nie udało się pobrać planu. Sprawdź połączenie i spróbuj ponownie.</value>
+    <comment>Brak planu w pamięci i brak sieci</comment>
+  </data>
+  <data name="Timetable_EmptyWeek" xml:space="preserve">
+    <value>Brak zajęć w tym tygodniu</value>
+    <comment>Pusty plan tygodnia</comment>
+  </data>
+  <data name="Timetable_EmptyDay" xml:space="preserve">
+    <value>Brak zajęć w tym dniu</value>
+    <comment>Pusty plan dnia</comment>
+  </data>
+  <data name="Timetable_Group" xml:space="preserve">
+    <value>gr. {0}</value>
+    <comment>Opis bloku zajęć; {0} – numer grupy</comment>
+  </data>
+  <data name="Timetable_Building" xml:space="preserve">
+    <value>bud. {0}</value>
+    <comment>Opis bloku zajęć; {0} – identyfikator budynku, np. BU/0022</comment>
+  </data>
 </root>
