@@ -240,7 +240,10 @@ public sealed class TimetableRepositoryTests : IAsyncDisposable
         var repository = await RepositoryAsync();
         await repository.RefreshWeekAsync(Monday, Ct);
 
-        Assert.Equal(2, await InspectAsync(c => c.ExecuteScalarAsync<int>("SELECT MAX(version) FROM schema_version")));
+        // Do najnowszej wersji (dalsze migracje też przechodzą), a tabela cache z wersji 2 działa.
+        Assert.Equal(
+            new MigrationRunner(StorageMigrations.All).LatestVersion,
+            await InspectAsync(c => c.ExecuteScalarAsync<int>("SELECT MAX(version) FROM schema_version")));
         Assert.NotNull(await repository.GetCachedWeekAsync(Monday, Ct));
     }
 

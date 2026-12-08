@@ -15,8 +15,8 @@
              Title="{loc:Translate Nav_Timetable}">
 
     <ContentPage.ToolbarItems>
-        <!-- Ikona „i”: dymek z pozycją „Szczegóły” (tydzień, semestr, parzystość). Tekst – dla czytnika ekranu. -->
-        <ToolbarItem IconImageSource="info.png" Text="{loc:Translate Timetable_Info}" Command="{Binding ToggleMenuCommand}" />
+        <!-- Menu ⋮: dymek z pozycjami „Szczegóły”, „Pokaż ukryte”, „Ukryte zajęcia”. Tekst – dla czytnika ekranu. -->
+        <ToolbarItem IconImageSource="more_vert.png" Text="{loc:Translate Timetable_Menu}" Command="{Binding ToggleMenuCommand}" />
     </ContentPage.ToolbarItems>
 
     <ContentPage.Resources>
@@ -136,11 +136,18 @@
                     <Label Text="{Binding DateText}" Style="{StaticResource DetailLabel}" />
                     <Label Text="{Binding TimeRange}" Style="{StaticResource DetailLabel}" />
                     <Label Text="{Binding LocationText}" Style="{StaticResource DetailLabel}" />
-                    <Button Text="{loc:Translate Timetable_OpenInUsos}"
-                            IsVisible="{Binding HasUrl}"
-                            Clicked="OnOpenInUsosClicked"
-                            HorizontalOptions="Start"
-                            Margin="0,8,0,0" />
+                    <HorizontalStackLayout Spacing="8" Margin="0,8,0,0">
+                        <Button Text="{loc:Translate Timetable_OpenInUsos}"
+                                IsVisible="{Binding HasUrl}"
+                                Clicked="OnOpenInUsosClicked" />
+                        <!-- Ukryte zajęcia (widoczne przy „Pokaż ukryte”) można przywrócić, pozostałe – ukryć. -->
+                        <Button Text="{loc:Translate Timetable_Hide}"
+                                IsVisible="{Binding CanHide}"
+                                Clicked="OnHideClicked" />
+                        <Button Text="{loc:Translate Timetable_Restore}"
+                                IsVisible="{Binding IsHidden}"
+                                Clicked="OnRestoreClicked" />
+                    </HorizontalStackLayout>
                     <!-- Tylko w wersji Debug (ustawiane w kodzie): surowe wartości z USOS do sprawdzenia na telefonie. -->
                     <Label x:Name="DiagnosticLabel"
                            Text="{Binding DiagnosticText}"
@@ -151,7 +158,29 @@
             </bottomSheet:SfBottomSheet.BottomSheetContent>
         </bottomSheet:SfBottomSheet>
 
-        <!-- Dymek pod ikoną „i”: przezroczysta warstwa na cały ekran zamyka go dotknięciem poza nim. -->
+        <!-- Pasek „Cofnij” po ukryciu zajęć; znika sam po kilku sekundach (zegar w kodzie strony). -->
+        <Border IsVisible="{Binding IsUndoVisible}"
+                VerticalOptions="End"
+                Margin="12,0,12,12"
+                Padding="16,4,8,4"
+                BackgroundColor="{DynamicResource OnSurface}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="{Binding UndoText}"
+                       TextColor="{DynamicResource Surface}"
+                       VerticalOptions="Center"
+                       LineBreakMode="TailTruncation"
+                       MaxLines="2" />
+                <Button Grid.Column="1"
+                        Text="{loc:Translate Timetable_Undo}"
+                        Command="{Binding UndoHideCommand}"
+                        BackgroundColor="Transparent"
+                        TextColor="{DynamicResource PrimaryContainer}" />
+            </Grid>
+        </Border>
+
+        <!-- Dymek pod ikoną ⋮: przezroczysta warstwa na cały ekran zamyka go dotknięciem poza nim. -->
         <Grid IsVisible="{Binding IsMenuOpen}" BackgroundColor="Transparent">
             <Grid.GestureRecognizers>
                 <TapGestureRecognizer Command="{Binding CloseMenuCommand}" />
@@ -164,11 +193,94 @@
                     Stroke="{DynamicResource Outline}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 8">
-                <Label Text="{loc:Translate Timetable_Details}" Padding="24,14" FontSize="16">
-                    <Label.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding ShowParityDetailsCommand}" />
-                    </Label.GestureRecognizers>
-                </Label>
+                <VerticalStackLayout>
+                    <Label Text="{loc:Translate Timetable_Details}" Padding="24,14" FontSize="16">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ShowParityDetailsCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <Label Text="{Binding ShowHiddenMenuText}" Padding="24,14" FontSize="16">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleShowHiddenCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <Label Text="{loc:Translate Timetable_HiddenTitle}" Padding="24,14" FontSize="16">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenHiddenRulesCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- Okienko „Ukryj…”: kiedy, co, daty, parzystość, podgląd; dotknięcie tła = Anuluj. -->
+        <Grid IsVisible="{Binding IsHideDialogOpen}" BackgroundColor="#66000000" Padding="24">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CancelHideCommand}" />
+            </Grid.GestureRecognizers>
+            <Border VerticalOptions="Center"
+                    MaximumWidthRequest="480"
+                    Padding="20"
+                    BackgroundColor="{DynamicResource Surface}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+                <ScrollView MaximumHeightRequest="600">
+                  <VerticalStackLayout Spacing="8">
+                    <VerticalStackLayout BindingContext="{Binding HideEditor}" x:DataType="vm:HideRuleEditor" Spacing="4">
+                        <Label Text="{loc:Translate Timetable_HideTitle}" FontSize="18" FontFamily="OpenSansSemibold" />
+                        <Label Text="{Binding Title}" Margin="0,0,0,8" />
+
+                        <Label Text="{loc:Translate Timetable_HideWhenHeader}" Style="{StaticResource SectionHeader}" IsVisible="{Binding CanChooseRange}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding WhenOptions}" IsVisible="{Binding CanChooseRange}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="settings:SelectableOption">
+                                    <RadioButton GroupName="hideWhen" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout IsVisible="{Binding IsRange}" Spacing="4">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <Label Text="{loc:Translate Timetable_HideFromLabel}" VerticalOptions="Center" />
+                                <DatePicker Grid.Column="1" Date="{Binding FromDate, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsToVisible}">
+                                <Label Text="{loc:Translate Timetable_HideToLabel}" VerticalOptions="Center" />
+                                <DatePicker Grid.Column="1" Date="{Binding ToDate, Mode=TwoWay}" />
+                            </Grid>
+
+                            <Label Text="{loc:Translate Timetable_HideTargetHeader}" Style="{StaticResource SectionHeader}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding TargetOptions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="settings:SelectableOption">
+                                        <RadioButton GroupName="hideTarget" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <Label Text="{loc:Translate Timetable_HideParityHeader}" Style="{StaticResource SectionHeader}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ParityOptions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="settings:SelectableOption">
+                                        <RadioButton GroupName="hideParity" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <Label Text="{Binding PreviewText}" Margin="0,8,0,0" FontSize="13" TextColor="{DynamicResource OnSurfaceVariant}" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding HideErrorMessage}" IsVisible="{Binding HasHideError}" TextColor="{DynamicResource Error}" />
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="{loc:Translate Common_Cancel}" Command="{Binding CancelHideCommand}" />
+                        <Button Text="{loc:Translate Timetable_HideConfirm}" Command="{Binding ConfirmHideCommand}" />
+                    </HorizontalStackLayout>
+                  </VerticalStackLayout>
+                </ScrollView>
             </Border>
         </Grid>
 

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- „Ukryte zajęcia”: reguły ukrycia zalogowanej osoby; „Przywróć” usuwa regułę i zajęcia wracają do planu. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.Timetable.HiddenRulesPage"
+             x:DataType="vm:HiddenRulesViewModel"
+             Title="{loc:Translate Timetable_HiddenTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8" Spacing="4">
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Error}" />
+            <Label Text="{Binding EmptyMessage}"
+                   IsVisible="{Binding IsEmpty}"
+                   Margin="0,24,0,0"
+                   HorizontalOptions="Center"
+                   TextColor="{DynamicResource OnSurfaceVariant}" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HiddenRuleItem">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,8">
+                            <Label Text="{Binding Description}" VerticalOptions="Center" />
+                            <!-- Komenda jest na ViewModelu strony: szukamy jej w górę drzewa po typie BindingContext. -->
+                            <Button Grid.Column="1"
+                                    Text="{loc:Translate Timetable_Restore}"
+                                    VerticalOptions="Center"
+                                    Command="{Binding RestoreCommand, Source={RelativeSource AncestorType={x:Type vm:HiddenRulesViewModel}}, x:DataType=vm:HiddenRulesViewModel}"
+                                    CommandParameter="{Binding .}" />
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

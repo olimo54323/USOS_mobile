@@ -296,4 +296,148 @@
     <value>Ustawienie dla tego semestru</value>
     <comment>Okienko szczegółów: nagłówek opcji parzystości</comment>
   </data>
+  <data name="Timetable_Menu" xml:space="preserve">
+    <value>Menu planu</value>
+    <comment>Ikona ⋮ na pasku planu (tekst dla czytnika ekranu)</comment>
+  </data>
+  <data name="Timetable_ShowHidden" xml:space="preserve">
+    <value>Pokaż ukryte</value>
+    <comment>Pozycja menu ⋮: ukryte zajęcia półprzezroczyste na planie</comment>
+  </data>
+  <data name="Timetable_HiddenTitle" xml:space="preserve">
+    <value>Ukryte zajęcia</value>
+    <comment>Pozycja menu ⋮ i tytuł ekranu z listą reguł ukrycia</comment>
+  </data>
+  <data name="Timetable_HiddenEmpty" xml:space="preserve">
+    <value>Nie ma ukrytych zajęć.</value>
+    <comment>Pusta lista ukrytych zajęć</comment>
+  </data>
+  <data name="Timetable_HiddenError" xml:space="preserve">
+    <value>Nie udało się wczytać lub zmienić ukrytych zajęć.</value>
+    <comment>Błąd na ekranie ukrytych zajęć</comment>
+  </data>
+  <data name="Timetable_Hide" xml:space="preserve">
+    <value>Ukryj…</value>
+    <comment>Przycisk w szczegółach zajęć: otwiera okienko ukrycia</comment>
+  </data>
+  <data name="Timetable_Restore" xml:space="preserve">
+    <value>Przywróć</value>
+    <comment>Przycisk: usuwa regułę ukrycia (szczegóły ukrytych zajęć, lista ukrytych)</comment>
+  </data>
+  <data name="Timetable_Undo" xml:space="preserve">
+    <value>Cofnij</value>
+    <comment>Przycisk paska po ukryciu zajęć</comment>
+  </data>
+  <data name="Timetable_HiddenToast" xml:space="preserve">
+    <value>Ukryto: {0}</value>
+    <comment>Pasek po ukryciu zajęć; {0} – opis reguły</comment>
+  </data>
+  <data name="Timetable_HideTitle" xml:space="preserve">
+    <value>Ukryj zajęcia</value>
+    <comment>Tytuł okienka ukrycia</comment>
+  </data>
+  <data name="Timetable_HideConfirm" xml:space="preserve">
+    <value>Ukryj</value>
+    <comment>Przycisk zatwierdzenia w okienku ukrycia</comment>
+  </data>
+  <data name="Timetable_HideError" xml:space="preserve">
+    <value>Nie udało się zapisać. Sprawdź połączenie z internetem i spróbuj ponownie.</value>
+    <comment>Błąd zapisu reguły ukrycia</comment>
+  </data>
+  <data name="Timetable_HideWhenHeader" xml:space="preserve">
+    <value>Kiedy</value>
+    <comment>Okienko ukrycia: nagłówek wyboru czasu</comment>
+  </data>
+  <data name="Timetable_HideWhen_OptionOccurrence" xml:space="preserve">
+    <value>Tylko te zajęcia</value>
+    <comment>Okienko ukrycia: jeden termin</comment>
+  </data>
+  <data name="Timetable_HideWhen_OptionFrom" xml:space="preserve">
+    <value>Od dnia, bez końca</value>
+    <comment>Okienko ukrycia: od daty bez daty końcowej</comment>
+  </data>
+  <data name="Timetable_HideWhen_OptionFromTo" xml:space="preserve">
+    <value>Od dnia do dnia</value>
+    <comment>Okienko ukrycia: zakres dat (włącznie)</comment>
+  </data>
+  <data name="Timetable_HideFromLabel" xml:space="preserve">
+    <value>Od</value>
+    <comment>Okienko ukrycia: etykieta daty początkowej</comment>
+  </data>
+  <data name="Timetable_HideToLabel" xml:space="preserve">
+    <value>Do</value>
+    <comment>Okienko ukrycia: etykieta daty końcowej</comment>
+  </data>
+  <data name="Timetable_HideTargetHeader" xml:space="preserve">
+    <value>Co</value>
+    <comment>Okienko ukrycia: nagłówek wyboru zakresu zajęć</comment>
+  </data>
+  <data name="Timetable_HideTarget_Group" xml:space="preserve">
+    <value>Ta grupa: {0}, gr. {1}</value>
+    <comment>Okienko ukrycia; {0} – typ zajęć, {1} – numer grupy</comment>
+  </data>
+  <data name="Timetable_HideTarget_ClassType" xml:space="preserve">
+    <value>Wszystkie zajęcia typu {0} z tego przedmiotu</value>
+    <comment>Okienko ukrycia; {0} – typ zajęć, np. Wykład</comment>
+  </data>
+  <data name="Timetable_HideTarget_Course" xml:space="preserve">
+    <value>Cały przedmiot</value>
+    <comment>Okienko ukrycia: wszystkie zajęcia przedmiotu</comment>
+  </data>
+  <data name="Timetable_HideParityHeader" xml:space="preserve">
+    <value>Tygodnie</value>
+    <comment>Okienko ukrycia: nagłówek wyboru parzystości</comment>
+  </data>
+  <data name="Timetable_HideParity_OptionAny" xml:space="preserve">
+    <value>Wszystkie tygodnie</value>
+    <comment>Okienko ukrycia: każdy tydzień</comment>
+  </data>
+  <data name="Timetable_HideParity_OptionOdd" xml:space="preserve">
+    <value>Tylko nieparzyste</value>
+    <comment>Okienko ukrycia: tygodnie nieparzyste</comment>
+  </data>
+  <data name="Timetable_HideParity_OptionEven" xml:space="preserve">
+    <value>Tylko parzyste</value>
+    <comment>Okienko ukrycia: tygodnie parzyste</comment>
+  </data>
+  <data name="Timetable_HidePreview" xml:space="preserve">
+    <value>W pokazanym tygodniu ukryje: {0}</value>
+    <comment>Okienko ukrycia: podgląd; {0} – liczba zajęć</comment>
+  </data>
+  <data name="Timetable_HideInvalidDates" xml:space="preserve">
+    <value>Data końcowa nie może być wcześniejsza niż początkowa.</value>
+    <comment>Okienko ukrycia: błędny zakres dat</comment>
+  </data>
+  <data name="Timetable_HideWhat_Occurrence" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Opis reguły: jeden termin; {0} – przedmiot, {1} – data i godzina</comment>
+  </data>
+  <data name="Timetable_HideWhat_Group" xml:space="preserve">
+    <value>{0} – {1}, gr. {2}</value>
+    <comment>Opis reguły: grupa; {0} – przedmiot, {1} – typ zajęć, {2} – numer grupy</comment>
+  </data>
+  <data name="Timetable_HideWhat_ClassType" xml:space="preserve">
+    <value>{0} – typ zajęć: {1}</value>
+    <comment>Opis reguły: typ zajęć z przedmiotu; {0} – przedmiot, {1} – typ zajęć</comment>
+  </data>
+  <data name="Timetable_HideWhat_Course" xml:space="preserve">
+    <value>{0} – cały przedmiot</value>
+    <comment>Opis reguły: przedmiot; {0} – przedmiot</comment>
+  </data>
+  <data name="Timetable_HideWhen_From" xml:space="preserve">
+    <value>od {0}</value>
+    <comment>Opis reguły: data początkowa bez końcowej</comment>
+  </data>
+  <data name="Timetable_HideWhen_FromTo" xml:space="preserve">
+    <value>od {0} do {1}</value>
+    <comment>Opis reguły: zakres dat</comment>
+  </data>
+  <data name="Timetable_HideParity_Odd" xml:space="preserve">
+    <value>tylko tygodnie nieparzyste</value>
+    <comment>Opis reguły: parzystość</comment>
+  </data>
+  <data name="Timetable_HideParity_Even" xml:space="preserve">
+    <value>tylko tygodnie parzyste</value>
+    <comment>Opis reguły: parzystość</comment>
+  </data>
 </root>

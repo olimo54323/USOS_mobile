@@ -109,6 +109,11 @@ public static class MauiProgram
 		// Plan zajęć „najpierw cache”: tygodnie z USOS w SQLite, czyszczone po wylogowaniu i wygaśnięciu sesji.
 		builder.Services.AddSingleton<ITimetableRepository, TimetableRepository>();
 
+		// Reguły ukrycia zajęć: w SQLite pod kluczem osoby (uczelnia/użytkownik), zostają po wylogowaniu.
+		builder.Services.AddSingleton<IHideRuleRepository, HideRuleRepository>();
+		builder.Services.AddSingleton<CurrentUserKey>();
+		builder.Services.AddSingleton<HideRuleService>();
+
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());
 		modules.RegisterServices(builder.Services);
@@ -116,6 +121,10 @@ public static class MauiProgram
 		builder.Services.AddSingleton<AppShell>();
 
 		var app = builder.Build();
+
+		// Klucz osoby tworzony od razu: musi śledzić wylogowanie od startu, inaczej zapamiętany klucz poprzedniej
+		// osoby przetrwałby wylogowanie wykonane, zanim ktoś otworzy plan.
+		app.Services.GetRequiredService<CurrentUserKey>();
 
 		// Rozszerzenie XAML {loc:Translate} nie dostaje zależności z DI – przekazujemy mu serwis raz, tutaj.
 		TranslateExtension.Localization = app.Services.GetRequiredService<ILocalizationService>();

@@ -3,6 +3,7 @@ using UsosMobile.Core.Settings;
 using UsosMobile.Core.Timetable;
 using UsosMobile.Presentation.Tests.Auth;
 using UsosMobile.Presentation.Tests.Fakes;
+using UsosMobile.Presentation.Tests.More;
 using UsosMobile.Presentation.Timetable;
 using static UsosMobile.Presentation.Tests.Timetable.TimetableTestData;
 
@@ -21,19 +22,33 @@ public class TimetableViewModelTests
     private readonly InMemoryTokenStore _tokens = new();
     private readonly ManualTimeProvider _time = new(Now);
     private readonly FakeExternalBrowser _browser = new();
+    private readonly FakeNavigationService _navigation = new();
+    private readonly FakeHideRuleRepository _hideRepository = new();
+    private readonly FakeUsosDataSource _usos = new();
+
+    // Osobny magazyn na klucz osoby, żeby testy ustawień parzystości widziały tylko swoje wpisy.
+    private readonly InMemorySettingsStore _userKeySettings = new();
     private readonly AuthService _auth;
+    private readonly HideRuleService _hideRules;
+
+    // Klucz osoby z profilu FakeUsosDataSource (id 123456).
+    private const string Owner = "polsl/123456";
 
     public TimetableViewModelTests()
     {
         _auth = new AuthService(_tokens, new FakeAuthorizationFlow());
+        _hideRules = new HideRuleService(_hideRepository, new CurrentUserKey(_auth, _usos, _userKeySettings), _auth);
     }
 
     private async Task<TimetableViewModel> CreateAsync()
     {
         await _tokens.SaveAsync(new UsosSession("polsl", new AccessToken("T", "S")));
         await _auth.InitializeAsync();
-        return new TimetableViewModel(_repository, _auth, _localization, _settings, _browser, _time);
+        return New();
     }
+
+    private TimetableViewModel New() =>
+        new(_repository, _auth, _localization, _settings, _browser, _hideRules, _navigation, _time);
 
     private static TimetableActivity Lecture(DateOnly monday, string course = "Platforma .NET") =>
         Activity(monday.AddDays(2).ToDateTime(new TimeOnly(10, 0)), monday.AddDays(2).ToDateTime(new TimeOnly(11, 30)), course: course);
@@ -234,7 +249,7 @@ public class TimetableViewModelTests
         Assert.Equal(new[] { false, false, true }, vm.ParityOptions.Select(o => o.IsSelected));
 
         // Nowy ViewModel (restart aplikacji) czyta zapisane ustawienie.
-        var restarted = new TimetableViewModel(_repository, _auth, _localization, _settings, _browser, _time);
+        var restarted = New();
         Assert.Equal(ParitySource.Manual, restarted.ParitySource);
     }
 
@@ -488,5 +503,158 @@ public class TimetableViewModelTests
 
         _repository.RefreshGate.SetResult();
         await refreshing;
+    }
+
+    // Wykład w środę i laboratorium w czwartek tego samego przedmiotu (ta sama jednostka i grupa w danych testowych).
+    private async Task<TimetableViewModel> LoadedWithLectureAndLabAsync()
+    {
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek), OddLab(ThisWeek)];
+        var vm = await CreateAsync();
+        await vm.LoadCommand.ExecuteAsync(null);
+        return vm;
+    }
+
+    private static TimetableItemViewModel ItemOfType(TimetableViewModel vm, string classTypeId) =>
+        vm.Items.Single(i => i.Activity.ClassTypeId == classTypeId);
+
+    [Fact]
+    public async Task Ukrycie_WykladyOdDnia_LaboratoriumZostaje_ICofniecie()
+    {
+        var vm = await LoadedWithLectureAndLabAsync();
+
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        vm.StartHideCommand.Execute(null);
+
+        Assert.True(vm.IsHideDialogOpen);
+        Assert.False(vm.IsDetailsOpen);
+        var editor = vm.HideEditor!;
+        editor.WhenOptions[1].IsSelected = true;   // od dnia, bez końca
+        editor.TargetOptions[1].IsSelected = true; // wszystkie zajęcia tego typu (grupa, typ, przedmiot)
+
+        await vm.ConfirmHideCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsHideDialogOpen);
+        Assert.True(vm.IsUndoVisible);
+        Assert.Equal("LAB", Assert.Single(vm.Layout.Blocks).Item.Activity.ClassTypeId);
+        Assert.True(ItemOfType(vm, "WYK").IsHidden);
+        var rule = Assert.Single(_hideRepository.Rules[Owner]);
+        Assert.Equal((HideTarget.ClassType, new DateOnly(2026, 10, 7), (DateOnly?)null), (rule.Target, rule.From!.Value, rule.To));
+
+        await vm.UndoHideCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsUndoVisible);
+        Assert.Equal(2, vm.Layout.Blocks.Count);
+        Assert.Empty(_hideRepository.Rules[Owner]);
+    }
+
+    [Fact]
+    public async Task PokazUkryte_IPrzywrocenieZeSzczegolow()
+    {
+        var vm = await LoadedWithLectureAndLabAsync();
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        vm.StartHideCommand.Execute(null);
+        await vm.ConfirmHideCommand.ExecuteAsync(null);
+
+        vm.ToggleMenuCommand.Execute(null);
+        vm.ToggleShowHiddenCommand.Execute(null);
+
+        Assert.False(vm.IsMenuOpen);
+        Assert.Equal("✓ pl:Timetable_ShowHidden", vm.ShowHiddenMenuText);
+        Assert.Equal(2, vm.Layout.Blocks.Count);
+        Assert.Contains(vm.Layout.Blocks, b => b.Item.IsHidden);
+
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        await vm.RestoreSelectedCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsDetailsOpen);
+        Assert.All(vm.Items, i => Assert.False(i.IsHidden));
+        Assert.Empty(_hideRepository.Rules[Owner]);
+    }
+
+    [Fact]
+    public async Task RegulyZBazy_UkrywajaPrzyWczytaniu()
+    {
+        _hideRepository.Rules[Owner] = [HideRule.For(Lecture(ThisWeek), HideTarget.ClassType) with { Id = 7 }];
+
+        var vm = await LoadedWithLectureAndLabAsync();
+
+        Assert.True(ItemOfType(vm, "WYK").IsHidden);
+        Assert.Single(vm.Layout.Blocks);
+    }
+
+    [Fact]
+    public async Task ZmianaNaLiscieUkrytych_WidocznaPoPonownymWejsciu()
+    {
+        _hideRepository.Rules[Owner] = [HideRule.For(Lecture(ThisWeek), HideTarget.ClassType) with { Id = 7 }];
+        var vm = await LoadedWithLectureAndLabAsync();
+
+        // Przywrócenie na ekranie „Ukryte zajęcia” (wspólna usługa reguł), potem powrót na zakładkę.
+        await _hideRules.RemoveAsync(_hideRepository.Rules[Owner][0], TestContext.Current.CancellationToken);
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.All(vm.Items, i => Assert.False(i.IsHidden));
+    }
+
+    [Fact]
+    public async Task Ukrycie_BladZapisu_OkienkoZostajeZKomunikatem()
+    {
+        var vm = await LoadedWithLectureAndLabAsync();
+        _hideRepository.AddError = new InvalidOperationException("Błąd bazy");
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        vm.StartHideCommand.Execute(null);
+
+        await vm.ConfirmHideCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsHideDialogOpen);
+        Assert.True(vm.HasHideError);
+        Assert.Equal(2, vm.Layout.Blocks.Count);
+    }
+
+    [Fact]
+    public async Task Ukrycie_PodgladLiczyZajeciaPokazanegoTygodnia()
+    {
+        _localization.Texts["Timetable_HidePreview"] = "{0}";
+        var vm = await LoadedWithLectureAndLabAsync();
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        vm.StartHideCommand.Execute(null);
+        var editor = vm.HideEditor!;
+
+        Assert.Equal("1", editor.PreviewText);   // tylko te zajęcia
+
+        editor.WhenOptions[1].IsSelected = true;
+        editor.TargetOptions[0].IsSelected = true; // grupa – w danych testowych wykład i laboratorium mają tę samą
+        Assert.Equal("2", editor.PreviewText);
+
+        vm.CancelHideCommand.Execute(null);
+        Assert.False(vm.IsHideDialogOpen);
+        Assert.Empty(_hideRepository.Rules);
+    }
+
+    [Fact]
+    public async Task Menu_UkryteZajecia_OtwieraListe()
+    {
+        var vm = await CreateAsync();
+        vm.ToggleMenuCommand.Execute(null);
+
+        await vm.OpenHiddenRulesCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsMenuOpen);
+        Assert.Equal(new[] { TimetableRoutes.HiddenRules }, _navigation.Routes);
+    }
+
+    [Fact]
+    public async Task Wylogowanie_ZamykaOkienkoUkryciaIPasek()
+    {
+        var vm = await LoadedWithLectureAndLabAsync();
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "WYK"));
+        vm.StartHideCommand.Execute(null);
+        await vm.ConfirmHideCommand.ExecuteAsync(null);
+        vm.OpenItemCommand.Execute(ItemOfType(vm, "LAB"));
+        vm.StartHideCommand.Execute(null);
+
+        await _auth.SignOutAsync();
+
+        Assert.False(vm.IsHideDialogOpen);
+        Assert.False(vm.IsUndoVisible);
     }
 }

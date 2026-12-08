@@ -15,6 +15,7 @@ public sealed class WeekTimetableView : GraphicsView, IDrawable
 	// Ruch palca krótszy niż to to dotknięcie; poziomy i dłuższy niż SwipeDistance – przesunięcie.
 	private const float TapTolerance = 12;
 	private const float SwipeDistance = 60;
+	private const float HiddenAlpha = 0.35f;
 
 	private WeekGeometry? _geometry;
 	private PointF? _touchStart;
@@ -185,12 +186,14 @@ public sealed class WeekTimetableView : GraphicsView, IDrawable
 				continue;
 			}
 
-			canvas.FillColor = ColorFor(item.ColorRole);
+			// Ukryte zajęcia (tylko przy „Pokaż ukryte”) półprzezroczyste.
+			var alpha = item.IsHidden ? HiddenAlpha : 1f;
+			canvas.FillColor = ColorFor(item.ColorRole).WithAlpha(alpha);
 			canvas.FillRoundedRectangle(rect, 4);
 
 			canvas.SaveState();
 			canvas.ClipRectangle(rect);
-			canvas.FontColor = OnClassColor;
+			canvas.FontColor = OnClassColor.WithAlpha(alpha);
 			canvas.FontSize = 10;
 			canvas.DrawString(
 				$"{item.Title}\n{item.TimeRange}\n{item.Details}",

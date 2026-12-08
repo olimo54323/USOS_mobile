@@ -14,13 +14,15 @@ public sealed class TimetableItemViewModel
     /// <summary>Tworzy blok dla zajęć.</summary>
     /// <param name="activity">Zajęcia z USOS.</param>
     /// <param name="localization">Teksty i bieżący język.</param>
-    public TimetableItemViewModel(TimetableActivity activity, ILocalizationService localization)
+    /// <param name="hiddenBy">Reguła, która ukrywa zajęcia, albo <see langword="null"/>.</param>
+    public TimetableItemViewModel(TimetableActivity activity, ILocalizationService localization, HideRule? hiddenBy = null)
     {
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(localization);
 
         var language = localization.CurrentLanguageCode;
         Activity = activity;
+        HiddenBy = hiddenBy;
         Title = activity.CourseName?.Get(language) is { Length: > 0 } course ? course : activity.Name.Get(language);
         Details = BuildDetails(activity, language, localization);
         TimeRange = string.Create(CultureInfo.InvariantCulture, $"{activity.Start:H:mm}–{activity.End:H:mm}");
@@ -45,6 +47,15 @@ public sealed class TimetableItemViewModel
 
     /// <summary>Zajęcia, z których powstał blok.</summary>
     public TimetableActivity Activity { get; }
+
+    /// <summary>Reguła, która ukrywa zajęcia, albo <see langword="null"/>.</summary>
+    public HideRule? HiddenBy { get; }
+
+    /// <summary>Czy zajęcia są ukryte (widoczne tylko przy „Pokaż ukryte”, półprzezroczyste).</summary>
+    public bool IsHidden => HiddenBy is not null;
+
+    /// <summary>Czy można ukryć zajęcia (nie są już ukryte) – widoczność przycisku „Ukryj…”.</summary>
+    public bool CanHide => HiddenBy is null;
 
     /// <summary>Dzień zajęć.</summary>
     public DateOnly Day => DateOnly.FromDateTime(Activity.Start);

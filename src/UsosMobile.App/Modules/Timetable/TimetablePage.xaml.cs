@@ -12,6 +12,7 @@ public partial class TimetablePage : ContentPage
 	private readonly TimetableViewModel _viewModel;
 	private readonly ILocalizationService _localization;
 	private readonly IDispatcherTimer _clock;
+	private readonly IDispatcherTimer _undoTimer;
 	private bool _syncingMode;
 
 	public TimetablePage(TimetableViewModel viewModel, ILocalizationService localization)
@@ -32,6 +33,12 @@ public partial class TimetablePage : ContentPage
 		_clock = Dispatcher.CreateTimer();
 		_clock.Interval = TimeSpan.FromMinutes(1);
 		_clock.Tick += (_, _) => TimetableGrid.Now = _viewModel.Now;
+
+		// Pasek „Cofnij” znika po kilku sekundach od ostatniego ukrycia.
+		_undoTimer = Dispatcher.CreateTimer();
+		_undoTimer.Interval = TimeSpan.FromSeconds(6);
+		_undoTimer.IsRepeating = false;
+		_undoTimer.Tick += (_, _) => _viewModel.DismissUndoCommand.Execute(null);
 	}
 
 	protected override void OnAppearing()
@@ -56,6 +63,9 @@ public partial class TimetablePage : ContentPage
 	protected override void OnDisappearing()
 	{
 		_clock.Stop();
+		_undoTimer.Stop();
+		_viewModel.DismissUndoCommand.Execute(null);
+		_viewModel.CancelHideCommand.Execute(null);
 		_viewModel.PropertyChanged -= OnViewModelPropertyChanged;
 
 		// Szczegóły, dymek i okienko nie czekają otwarte na powrót do zakładki.
@@ -75,6 +85,15 @@ public partial class TimetablePage : ContentPage
 				_syncingMode = true;
 				ModeSelector.SelectedIndex = _viewModel.IsDayMode ? 1 : 0;
 				_syncingMode = false;
+				break;
+
+			case nameof(TimetableViewModel.LastHidden):
+				_undoTimer.Stop();
+				if (_viewModel.IsUndoVisible)
+				{
+					_undoTimer.Start();
+				}
+
 				break;
 
 			case nameof(TimetableViewModel.SelectedItem):
@@ -125,4 +144,11 @@ public partial class TimetablePage : ContentPage
 
 	private async void OnOpenInUsosClicked(object? sender, EventArgs e) =>
 		await _viewModel.OpenInUsosCommand.ExecuteAsync(null);
+
+	// Przyciski arkusza mają BindingContext = zajęcia, więc komendy strony wywołujemy z kodu.
+	private void OnHideClicked(object? sender, EventArgs e) =>
+		_viewModel.StartHideCommand.Execute(null);
+
+	private async void OnRestoreClicked(object? sender, EventArgs e) =>
+		await _viewModel.RestoreSelectedCommand.ExecuteAsync(null);
 }

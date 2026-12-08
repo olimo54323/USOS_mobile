@@ -12,6 +12,8 @@ public sealed class TimetableModule : IFeatureModule
 	public IReadOnlyList<NavigationEntry> NavigationEntries { get; } =
 	[
 		new("timetable", "Nav_Timetable", typeof(TimetablePage), NavigationPlacement.Tab, Order: 10, Icon: "calendar_month.png", RequiresSignIn: true),
+		// Lista ukrytych zajęć – otwierana z menu ⋮ planu (sama trasa).
+		new(TimetableRoutes.HiddenRules, "Timetable_HiddenTitle", typeof(HiddenRulesPage), NavigationPlacement.RouteOnly, Order: 10, RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)
@@ -21,5 +23,9 @@ public sealed class TimetableModule : IFeatureModule
 		// Singleton: ViewModel nasłuchuje zmiany języka i logowania przez cały czas życia aplikacji
 		// i pamięta pokazywany tydzień między wejściami na zakładkę.
 		services.AddSingleton<TimetableViewModel>();
+
+		services.AddTransient<HiddenRulesPage>();
+		// Singleton: nasłuchuje zmiany języka (opisy reguł).
+		services.AddSingleton<HiddenRulesViewModel>();
 	}
 }

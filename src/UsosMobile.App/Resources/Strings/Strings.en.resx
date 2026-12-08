@@ -225,4 +225,112 @@
   <data name="Timetable_ParitySettingHeader" xml:space="preserve">
     <value>Setting for this semester</value>
   </data>
+  <data name="Timetable_Menu" xml:space="preserve">
+    <value>Timetable menu</value>
+  </data>
+  <data name="Timetable_ShowHidden" xml:space="preserve">
+    <value>Show hidden</value>
+  </data>
+  <data name="Timetable_HiddenTitle" xml:space="preserve">
+    <value>Hidden classes</value>
+  </data>
+  <data name="Timetable_HiddenEmpty" xml:space="preserve">
+    <value>No hidden classes.</value>
+  </data>
+  <data name="Timetable_HiddenError" xml:space="preserve">
+    <value>Could not load or change hidden classes.</value>
+  </data>
+  <data name="Timetable_Hide" xml:space="preserve">
+    <value>Hide…</value>
+  </data>
+  <data name="Timetable_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Timetable_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Timetable_HiddenToast" xml:space="preserve">
+    <value>Hidden: {0}</value>
+  </data>
+  <data name="Timetable_HideTitle" xml:space="preserve">
+    <value>Hide classes</value>
+  </data>
+  <data name="Timetable_HideConfirm" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Timetable_HideError" xml:space="preserve">
+    <value>Could not save. Check your internet connection and try again.</value>
+  </data>
+  <data name="Timetable_HideWhenHeader" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Timetable_HideWhen_OptionOccurrence" xml:space="preserve">
+    <value>Only these classes</value>
+  </data>
+  <data name="Timetable_HideWhen_OptionFrom" xml:space="preserve">
+    <value>From a date, no end</value>
+  </data>
+  <data name="Timetable_HideWhen_OptionFromTo" xml:space="preserve">
+    <value>From a date to a date</value>
+  </data>
+  <data name="Timetable_HideFromLabel" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Timetable_HideToLabel" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Timetable_HideTargetHeader" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Timetable_HideTarget_Group" xml:space="preserve">
+    <value>This group: {0}, gr. {1}</value>
+  </data>
+  <data name="Timetable_HideTarget_ClassType" xml:space="preserve">
+    <value>All {0} classes of this course</value>
+  </data>
+  <data name="Timetable_HideTarget_Course" xml:space="preserve">
+    <value>The whole course</value>
+  </data>
+  <data name="Timetable_HideParityHeader" xml:space="preserve">
+    <value>Weeks</value>
+  </data>
+  <data name="Timetable_HideParity_OptionAny" xml:space="preserve">
+    <value>All weeks</value>
+  </data>
+  <data name="Timetable_HideParity_OptionOdd" xml:space="preserve">
+    <value>Odd weeks only</value>
+  </data>
+  <data name="Timetable_HideParity_OptionEven" xml:space="preserve">
+    <value>Even weeks only</value>
+  </data>
+  <data name="Timetable_HidePreview" xml:space="preserve">
+    <value>Hides in the shown week: {0}</value>
+  </data>
+  <data name="Timetable_HideInvalidDates" xml:space="preserve">
+    <value>The end date cannot be earlier than the start date.</value>
+  </data>
+  <data name="Timetable_HideWhat_Occurrence" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Timetable_HideWhat_Group" xml:space="preserve">
+    <value>{0} – {1}, gr. {2}</value>
+  </data>
+  <data name="Timetable_HideWhat_ClassType" xml:space="preserve">
+    <value>{0} – class type: {1}</value>
+  </data>
+  <data name="Timetable_HideWhat_Course" xml:space="preserve">
+    <value>{0} – whole course</value>
+  </data>
+  <data name="Timetable_HideWhen_From" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
+  <data name="Timetable_HideWhen_FromTo" xml:space="preserve">
+    <value>from {0} to {1}</value>
+  </data>
+  <data name="Timetable_HideParity_Odd" xml:space="preserve">
+    <value>odd weeks only</value>
+  </data>
+  <data name="Timetable_HideParity_Even" xml:space="preserve">
+    <value>even weeks only</value>
+  </data>
 </root>

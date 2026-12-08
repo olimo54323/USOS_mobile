@@ -78,6 +78,46 @@ internal sealed class FakeTimetableRepository : ITimetableRepository
     }
 }
 
+// Reguły ukrycia w pamięci z numeracją jak w bazie; AddError – błąd zapisu.
+internal sealed class FakeHideRuleRepository : IHideRuleRepository
+{
+    private long _nextId = 1;
+
+    public Dictionary<string, List<HideRule>> Rules { get; } = new();
+
+    public Exception? AddError { get; set; }
+
+    public Task<IReadOnlyList<HideRule>> GetAsync(string ownerKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<HideRule>>(Rules.TryGetValue(ownerKey, out var rules) ? [.. rules] : []);
+
+    public Task<HideRule> AddAsync(string ownerKey, HideRule rule, CancellationToken cancellationToken = default)
+    {
+        if (AddError is { } error)
+        {
+            return Task.FromException<HideRule>(error);
+        }
+
+        var saved = rule with { Id = _nextId++ };
+        if (!Rules.TryGetValue(ownerKey, out var rules))
+        {
+            Rules[ownerKey] = rules = [];
+        }
+
+        rules.Add(saved);
+        return Task.FromResult(saved);
+    }
+
+    public Task RemoveAsync(string ownerKey, long id, CancellationToken cancellationToken = default)
+    {
+        if (Rules.TryGetValue(ownerKey, out var rules))
+        {
+            rules.RemoveAll(r => r.Id == id);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
 // Zegar ustawiany przez test; strefa lokalna = UTC.
 internal sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
 {
