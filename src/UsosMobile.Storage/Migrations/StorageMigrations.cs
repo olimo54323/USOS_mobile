@@ -7,5 +7,6 @@ public static class StorageMigrations
     public static IReadOnlyList<IMigration> All { get; } =
     [
         new Migration001Initial(),
+        new Migration002TimetableCache(),
     ];
 }

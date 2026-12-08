@@ -14,6 +14,7 @@ using UsosMobile.App.Theming;
 using UsosMobile.Core.Abstractions;
 using UsosMobile.Core.Auth;
 using UsosMobile.Core.Settings;
+using UsosMobile.Core.Timetable;
 using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
@@ -21,6 +22,7 @@ using UsosMobile.Presentation.Navigation;
 using UsosMobile.Presentation.Theming;
 using UsosMobile.Storage.Database;
 using UsosMobile.Storage.Migrations;
+using UsosMobile.Storage.Timetable;
 
 namespace UsosMobile.App;
 
@@ -100,6 +102,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton(_ => new AppDatabase(
 			// Pełna nazwa: w MAUI „Path” bywa niejednoznaczne (Microsoft.Maui.Controls.Shapes.Path).
 			System.IO.Path.Combine(FileSystem.AppDataDirectory, DatabaseFileName), migrations));
+
+		// Plan zajęć „najpierw cache”: tygodnie z USOS w SQLite, czyszczone po wylogowaniu i wygaśnięciu sesji.
+		builder.Services.AddSingleton<ITimetableRepository, TimetableRepository>();
 
 		// Moduły: konstruktor katalogu sprawdza konfigurację – błąd zatrzyma aplikację już przy starcie.
 		var modules = new ModuleCatalog(AppModules.Create());
