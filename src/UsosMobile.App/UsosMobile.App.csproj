@@ -64,6 +64,9 @@
 		     w aplikację, jeśli istnieje. Bez niego build przechodzi, a aplikacja loguje brak konfiguracji.
 		     LogicalName musi się zgadzać z MauiProgram.UsosSecretsResource. -->
 		<EmbeddedResource Include="appsettings.secrets.json" LogicalName="UsosMobile.App.appsettings.secrets.json" Condition="Exists('appsettings.secrets.json')" />
+		<!-- Wydanie z CI: ten sam plik zaciemniony (release.yml, UsosSecretsObfuscation); .json jest wtedy usuwany.
+		     LogicalName musi się zgadzać z MauiProgram.UsosSecretsObfuscatedResource. -->
+		<EmbeddedResource Include="appsettings.secrets.bin" LogicalName="UsosMobile.App.appsettings.secrets.bin" Condition="Exists('appsettings.secrets.bin')" />
 	</ItemGroup>
 
 	<ItemGroup>

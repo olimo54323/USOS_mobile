@@ -80,10 +80,13 @@ public static class MauiProgram
 
 		// Konfiguracja USOS z wbudowanego pliku sekretów. Brak pliku to brak zasobu (null):
 		// aplikacja działa dalej, a błędy trafiają do logu po zbudowaniu kontenera.
+		// Wydanie z CI ma plik zaciemniony (.bin), build lokalny – zwykły JSON.
 		UsosConfiguration usos;
-		using (var secrets = typeof(App).Assembly.GetManifestResourceStream(UsosSecretsResource))
+		var assembly = typeof(App).Assembly;
+		using (var obfuscated = assembly.GetManifestResourceStream(UsosSecretsObfuscatedResource))
+		using (var secrets = obfuscated is null ? assembly.GetManifestResourceStream(UsosSecretsResource) : null)
 		{
-			usos = UsosOptionsReader.Read(secrets);
+			usos = obfuscated is not null ? UsosSecretsObfuscation.Read(obfuscated) : UsosOptionsReader.Read(secrets);
 		}
 		builder.Services.AddSingleton(usos);
 
@@ -160,6 +163,7 @@ public static class MauiProgram
 
 	// Nazwa zasobu z UsosMobile.App.csproj (EmbeddedResource, LogicalName).
 	private const string UsosSecretsResource = "UsosMobile.App.appsettings.secrets.json";
+	private const string UsosSecretsObfuscatedResource = "UsosMobile.App.appsettings.secrets.bin";
 
 	// Opcje logujemy przez ToString() z maskowaniem: adres jest widoczny, klucz i sekret nie.
 	private static void LogUsosConfiguration(ILoggerFactory loggerFactory, UsosConfiguration usos)

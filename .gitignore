@@ -433,6 +433,7 @@ FodyWeavers.xsd
 
 # Sekrety: klucz konsumenta USOS (wzorzec appsettings.secrets.example.json zostaje w repo)
 appsettings.secrets.json
+appsettings.secrets.bin
 # Klucze podpisu Androida (keystore trzymamy poza repo, w CI z GitHub Secrets)
 *.keystore
 *.jks

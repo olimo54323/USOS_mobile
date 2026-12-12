@@ -80,6 +80,25 @@ jobs:
           printf '%s' "$USOS_SECRETS_JSON" > src/UsosMobile.App/appsettings.secrets.json
           jq empty src/UsosMobile.App/appsettings.secrets.json
 
+      # .json → .bin (format w UsosSecretsObfuscation: bajt wersji 1, losowa maska 32 bajty, JSON XOR maska
+      # powtarzana cyklicznie), potem .json jest usuwany, więc do APK trafia tylko .bin. Cel: brak klucza
+      # jawnym tekstem w APK (skanery), nie ochrona przed celowym atakiem. Maska inna przy każdym wydaniu.
+      - name: Zaciemnienie sekretów USOS
+        run: |
+          python3 - <<'EOF'
+          import os
+          src = 'src/UsosMobile.App/appsettings.secrets.json'
+          with open(src, 'rb') as f:
+              data = f.read()
+          mask = os.urandom(32)
+          body = bytes(b ^ mask[i % 32] for i, b in enumerate(data))
+          with open('src/UsosMobile.App/appsettings.secrets.bin', 'wb') as f:
+              f.write(bytes([1]) + mask + body)
+          os.remove(src)
+          EOF
+          test -s src/UsosMobile.App/appsettings.secrets.bin
+          test ! -e src/UsosMobile.App/appsettings.secrets.json
+
       # Keystore poza katalogiem repozytorium (RUNNER_TEMP), usuwany na końcu.
       - name: Keystore podpisu
         env:
@@ -119,6 +138,33 @@ jobs:
           mv "${files[0]}" "$target"
           echo "file=$target" >> "$GITHUB_OUTPUT"
 
+      # Kontrola przed wydaniem: żaden ConsumerKey ani ConsumerSecret z sekretu nie może być w rozpakowanym APK
+      # jawnym tekstem. Wartości nie są wypisywane – tylko numer pozycji, której dotyczy błąd.
+      - name: Kontrola APK (brak klucza USOS jawnym tekstem)
+        env:
+          USOS_SECRETS_JSON: ${{ secrets.USOS_SECRETS_JSON }}
+          APK_FILE: ${{ steps.apk.outputs.file }}
+        run: |
+          apk_dir="$RUNNER_TEMP/apk-check"
+          rm -rf "$apk_dir"
+          unzip -q "$APK_FILE" -d "$apk_dir"
+          found=0
+          index=0
+          while IFS= read -r value; do
+            index=$((index + 1))
+            if [ -n "$value" ] && grep -rFqa -- "$value" "$apk_dir"; then
+              echo "::error::Wartość nr $index (ConsumerKey/ConsumerSecret) jest w APK jawnym tekstem."
+              found=1
+            fi
+          done < <(printf '%s' "$USOS_SECRETS_JSON" | jq -r '.Usos.Universities[] | .ConsumerKey, .ConsumerSecret')
+          # Błąd jq w podstawieniu procesu nie przerywa pętli – zero wartości też jest błędem kontroli.
+          if [ "$index" -eq 0 ]; then
+            echo "::error::Nie odczytano żadnej wartości do sprawdzenia z USOS_SECRETS_JSON."
+            found=1
+          fi
+          rm -rf "$apk_dir"
+          exit $found
+
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -129,4 +175,4 @@ jobs:
       # Runner jest jednorazowy, ale sekrety nie powinny leżeć na dysku dłużej, niż to potrzebne.
       - name: Usunięcie sekretów z dysku
         if: always()
-        run: rm -f src/UsosMobile.App/appsettings.secrets.json "$RUNNER_TEMP/usosmobile.keystore"
+        run: rm -rf src/UsosMobile.App/appsettings.secrets.json src/UsosMobile.App/appsettings.secrets.bin "$RUNNER_TEMP/usosmobile.keystore" "$RUNNER_TEMP/apk-check"
