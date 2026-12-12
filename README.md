@@ -7,9 +7,10 @@ Nieoficjalna aplikacja mobilna dla studentów Politechniki Śląskiej, korzystaj
 plan zajęć, oceny i wyszukiwarka sal. Aplikacja na Androida, napisana w .NET 10 MAUI.
 Nie jest produktem uczelni ani twórców USOS.
 
-> Stan: etapy E1–E3. Działa logowanie do USOS (przeglądarka albo PIN), dane konta w zakładce „Więcej”,
-> wylogowanie, ustawienia (motyw, kolory, język PL/EN), lokalna baza z migracjami oraz CI, dokumentacja
-> i wydania APK w GitHub Actions. Plan zajęć, oceny i wyszukiwarka sal są w przygotowaniu.
+> Stan: wersja 0.3.0. Działa logowanie do USOS (przeglądarka albo PIN), plan zajęć (praca bez
+> sieci, ukrywanie, zajęcia własne, „Modyfikuj”, Kalendarz Google), dane konta w zakładce „Więcej”, wylogowanie,
+> ustawienia (motyw, kolory, język PL/EN), lokalna baza z migracjami oraz CI, dokumentacja
+> i wydania APK w GitHub Actions. Oceny i wyszukiwarka sal są w przygotowaniu.
 >
 > Instalacja i obsługa: [przewodnik użytkownika](docs/user-guide.md).
 
@@ -41,7 +42,10 @@ niedostępne, a ekran logowania mówi, że ta wersja nie ma klucza USOS. W trybi
 pojawi się ostrzeżenie „Brak poprawnej konfiguracji USOS” z listą błędów.
 
 Klucz wbudowany w APK da się z niego wyodrębnić. To świadoma decyzja (aplikacja bez własnego
-serwera, do użytku prywatnego), więc nie używaj klucza współdzielonego z innymi projektami.
+serwera, do użytku prywatnego), więc nie używaj klucza współdzielonego z innymi projektami. Wydanie z CI
+zawiera plik sekretów zaciemniony i sprawdza, że klucza nie ma w APK jawnym tekstem – to ochrona przed
+skanerami, nie przed celowym atakiem; build lokalny czyta zwykły `appsettings.secrets.json`
+([docs/ci.md](docs/ci.md)).
 
 ## Budowanie, testy i uruchomienie
 

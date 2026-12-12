@@ -1,6 +1,6 @@
 # Przewodnik dewelopera
 
-Stan na koniec etapu E3 (klient USOS i logowanie). Wymagania, konfiguracja klucza USOS i komendy
+Stan na koniec etapu E4 (plan zajęć). Wymagania, konfiguracja klucza USOS i komendy
 budowania są w [README](../README.md).
 
 ## 1. Struktura solucji
@@ -8,13 +8,13 @@ budowania są w [README](../README.md).
 ```
 USOS_mobile.slnx
 ├─ src/
-│  ├─ UsosMobile.Core          domena i logika, bez MAUI, HTTP i SQLite (ustawienia, sesja, modele USOS)
-│  ├─ UsosMobile.Api           klient USOS API: konfiguracja, podpis OAuth1, logowanie, dane użytkownika
-│  ├─ UsosMobile.Storage       SQLite: AppDatabase i migracje
+│  ├─ UsosMobile.Core          domena i logika, bez MAUI, HTTP i SQLite (ustawienia, sesja, modele USOS, plan, kalendarz)
+│  ├─ UsosMobile.Api           klient USOS API: konfiguracja, podpis OAuth1, logowanie, dane (profil, plan, sale)
+│  ├─ UsosMobile.Storage       SQLite: AppDatabase, migracje, repozytoria (cache planu i sal, dane użytkownika)
 │  ├─ UsosMobile.Presentation  ViewModele, kontrakt modułów, interfejsy usług UI, motywy, lokalizacja, logowanie
 │  └─ UsosMobile.App           aplikacja MAUI: strony, moduły, implementacje usług na MAUI
 └─ tests/
-   ├─ UsosMobile.Core.Tests          ustawienia, sesja (AuthService, magazyn), teksty dwujęzyczne
+   ├─ UsosMobile.Core.Tests          ustawienia, sesja, teksty dwujęzyczne, plan (parzystość, reguły, składanie), .ics
    ├─ UsosMobile.Api.Tests           konfiguracja, podpis OAuth1, klient, logowanie, dane (fixtures JSON)
    ├─ UsosMobile.Presentation.Tests  katalog modułów, motywy, lokalizacja, logowanie, ViewModele
    └─ UsosMobile.Integration.Tests   baza i migracje na pliku tymczasowym, scenariusze e2e na fałszywym USOS
@@ -35,6 +35,8 @@ interfejsem z `Presentation` lub `Core` i ma implementację w `App`:
 | `INavigationService` | `ShellNavigationService` |
 | `ISecretStore` (Core) | `MauiSecretStore` na `SecureStorage` |
 | `IExternalBrowser` | `MauiExternalBrowser` na `Browser` i `BrowserAuthSession` |
+| `IClipboardService` | `MauiClipboardService` na `Clipboard` |
+| `IFileSharer` | `MauiFileSharer`: plik w katalogu podręcznym (UTF-8 bez BOM) i `Share` |
 
 Wspólne ustawienia budowania są w `Directory.Build.props`: `Nullable`, `ImplicitUsings`
 i `TreatWarningsAsErrors`, więc każde ostrzeżenie przerywa build. Wersje pakietów są tylko
@@ -134,6 +136,11 @@ tylko jeśli istnieje. Odczytuje go `UsosOptionsReader` (Api):
 - **wybór uczelni:** `UsosOptions.Find(id)` zwraca uczelnię domyślną, gdy zapamiętanej uczelni nie ma już
   w pliku.
 
+**Wydanie z CI** zamiast `.json` ma zasób `appsettings.secrets.bin` (zaciemniony krokiem w `release.yml`,
+format w `UsosSecretsObfuscation`). `MauiProgram` najpierw szuka zasobu `.bin` i czyta go przez
+`UsosSecretsObfuscation.Read`, a bez niego czyta `.json` jak wyżej. Build lokalny działa więc bez zmian.
+Format pliku i krok w workflow muszą się zgadzać – pilnuje tego stały wektor w `UsosSecretsObfuscationTests`.
+
 `MauiProgram` rejestruje `UsosConfiguration` w DI i zapisuje wynik w logu (w Debug: okno Output).
 Brak konfiguracji nie zatrzymuje aplikacji; ekran logowania pokazuje wtedy, że logowanie jest niedostępne.
 
@@ -155,7 +162,14 @@ Brak konfiguracji nie zatrzymuje aplikacji; ekran logowania pokazuje wtedy, że 
 
 **Dane dla zalogowanego użytkownika** daje `IUsosDataSource` (Core), implementacja `UsosDataSource` (Api):
 - `GetCurrentUserAsync` – `users/user` (`id|first_name|last_name|student_number`);
-- `GetTermsAsync(activeOnly)` – `terms/terms_index`.
+- `GetTermsAsync(activeOnly)` – `terms/terms_index`;
+- `GetStudentTimetableAsync` – `tt/student` (najwyżej 7 dni na zapytanie);
+- `GetUserCoursesAsync` – `courses/user` (przedmioty do formularza zajęć własnych);
+- `GetTimetableShareUrlAsync(language)` – `tt/upcoming_share` (link `webcal` do subskrypcji; to sekret,
+  nie zapisujemy go i nie logujemy).
+
+Katalog sal daje `IUsosPlacesSource` (Core/Places, ta sama klasa `UsosDataSource`): `fac/faculties`,
+`fac/subfaculties_deep`, `geo/building_index`, `geo/buildings2` (zapytania w paczkach).
 
 Zapytanie podpisuje bieżąca sesja z `AuthService` (bez sesji: `InvalidOperationException`). Odpowiedź 401
 kończy sesję przez `AuthService.HandleUnauthorizedAsync`, a wyjątek idzie dalej. Teksty dwujęzyczne USOS
@@ -214,6 +228,12 @@ wywołanie spróbuje ponownie.
 
 **Migracji wydanej w aplikacji nie zmienia się.** Poprawka schematu to zawsze nowa migracja.
 
+Migracje: 1 – `schema_version`; 2 – `timetable_weeks` (cache planu); 3 – `hide_rules`; 4 – `custom_activities`,
+`activity_overrides` i identyfikator zajęć własnych w `hide_rules`; 5 – `places_catalog`. Tabele z danymi
+w JSON mają kolumny `payload` i `format_version` (kontekst `System.Text.Json` w Storage, np.
+`CustomTimetableJsonContext`): nowe pole z wartością domyślną nie wymaga migracji, a zmiana znaczenia
+pola – nowej wersji formatu.
+
 **Natywny SQLite.** `SQLitePCLRaw.lib.e_sqlite3` i `.android` są przypięte w `Directory.Packages.props`
 do 2.1.14 (pinning przechodni). Ostatni `bundle_green` (2.1.11) ciągnie natywny SQLite z luką
 CVE-2025-6965. Linia SQLitePCLRaw 3.x ma niekompatybilne zmiany, a jej zgodność z `sqlite-net-pcl`
@@ -237,7 +257,16 @@ dotnet test --solution USOS_mobile.slnx
   na prawdziwych klasach Core, Presentation, Storage i Api.
 - **Bez sieci:** testy Api używają `FakeHttpMessageHandler` (zapamiętuje zapytania, zwraca odpowiedzi
   z testu) i odpowiedzi z `Fixtures/*.json`. Testy Integration mają `FakeUsosServer` – fałszywy USOS
-  z logowaniem, `users/user`, `terms/terms_index`, cofnięciem tokenu (401) i trybem bez sieci.
+  z logowaniem, `users/user`, `terms/terms_index`, `tt/student` (wykład co tydzień i laboratorium „co dwa
+  tygodnie”; `OddLabOnlyInOddWeeks` zwraca je tylko w nieparzystych tygodniach), `tt/upcoming_share`,
+  cofnięciem tokenu (401) i trybem bez sieci. Inne metody przy ważnym tokenie dają 404, a nie 401, żeby
+  nieobsłużone zapytanie nie wylogowało sesji.
+- `TimetableScenarioTests` (Integration) sprawdzają plan na prawdziwych klasach i pliku SQLite: plan z sieci
+  i bez sieci po restarcie, ukrywanie z przywracaniem, zajęcia własne w tygodnie nieparzyste, „Modyfikuj”
+  z dodawaniem terminów i przeniesieniem terminu, subskrypcję i eksport `.ics`, wylogowanie i powrót danych
+  osoby. Logowanie zastępuje zapisana sesja, a „restart” to nowe instancje na tym samym pliku bazy.
+- W testach z `CancellationToken` używaj `TestContext.Current.CancellationToken` (analyzer xUnit1051 traktuje
+  brak jako błąd).
 - `SignInFlowTests` i `SignInScenarioTests` (Integration) sprawdzają logowanie, restart z zachowaniem
   sesji, 401, zamknięcie karty i brak sieci na prawdziwych klasach logowania, danych i ViewModeli.
   Przeglądarkę zastępuje atrapa podająca adres powrotu do `BrowserAuthSession`.
@@ -269,3 +298,54 @@ do powtórzenia przy zmianach logowania lub „Więcej”:
 6. „Wyloguj” z potwierdzeniem; restart: nadal niezalogowany.
 7. „Zaloguj” i strzałka wstecz w karcie: kółko znika, bez komunikatu.
 8. Logowanie kodem PIN.
+
+## 11. Plan zajęć (moduł `Timetable`, E4)
+
+**Warstwy:**
+- **Core (`Core/Timetable`, `Core/Calendar`, `Core/Places`):** modele (`TimetableActivity`, `CustomActivity`,
+  `ActivityOverride`, `HideRule`), semestry i parzystość (`SemesterCalendar`, `WeekParityResolver`), składanie
+  tygodnia (`TimetableComposer`), usługi danych użytkownika (`HideRuleService`, `CustomTimetableService` –
+  właściciel z `CurrentUserKey`), eksport (`TimetableExportService`, `IcsWriter`, `CalendarEventUid`) i katalog
+  sal (`PlacesCatalogService`). Algorytmy opisuje [architektura](architecture.md) (rozdział 7).
+- **Storage:** `TimetableRepository` (cache tygodni), `HideRuleRepository`, `CustomTimetableRepository`,
+  `PlacesCatalogRepository`.
+- **Presentation (`Presentation/Timetable`):** `TimetableViewModel` (podzielony na pliki: główny, `.Hiding`,
+  `.Custom`), `WeekLayout` i `WeekGeometry` (położenie bloków i trafienie palcem – testowane bez MAUI),
+  `HideRuleEditor` (okienko „Ukryj…”), `ActivityFormViewModel`, `HiddenRulesViewModel`,
+  `ModifiedActivitiesViewModel`, `CalendarExportViewModel`.
+- **App (`Modules/Timetable`, `Controls`):** strony i `WeekTimetableView` – `GraphicsView` rysujący siatkę
+  na jednym płótnie. Kolory dostaje przez właściwości ustawiane z `{DynamicResource}`, a każda zmiana
+  przerysowuje płótno.
+
+**Trasy** (`TimetableRoutes`, pozycje `RouteOnly` w `TimetableModule`): `timetable-activity` (formularz),
+`timetable-hidden` („Ukryte zajęcia”), `timetable-modified` („Zmodyfikowane zajęcia”), `timetable-calendar`
+(„Kalendarz Google”). `TimetableViewModel`, `ActivityFormViewModel` i `HiddenRulesViewModel` są singletonami
+(stan między wejściami na ekran), pozostałe przejściowe.
+
+**Kontrolki Syncfusion** (`Syncfusion.Maui.Toolkit`, licencja MIT, bez klucza): `SfShimmer` (pierwsze
+ładowanie), `SfBottomSheet` (szczegóły zajęć), `SfSegmentedControl` (tydzień/dzień). Rejestracja:
+`ConfigureSyncfusionToolkit()` w `MauiProgram`. Pakiet jest zarządzany (bez bibliotek natywnych), więc wymóg
+stron 16 KB się nie zmienia.
+
+**Dodanie repozytorium „najpierw cache”** (wzór: `TimetableRepository`, `PlacesCatalogRepository`):
+1. W Core: model danych z czasem pobrania i ważnością (`IsStale(now)`, wzór `CachedWeek`) oraz interfejs
+   repozytorium z metodami „z pamięci” i „odśwież z USOS”, z `CancellationToken`.
+2. W Storage: migracja z tabelą „klucz + `fetched_at` + `format_version` + `payload` JSON” i kontekst
+   `System.Text.Json` dla modelu; wpis w innej wersji formatu albo nieczytelny = brak cache.
+3. Implementacja dostaje `AppDatabase`, `IUsosDataSource` i `AuthService`; dane osoby czyści przy
+   wylogowaniu i wygaśnięciu sesji (`StateChanged`) i nie zapisuje wyniku odświeżenia przerwanego
+   wylogowaniem. Błąd odświeżenia nie usuwa zapisanych danych.
+4. ViewModel: najpierw pokazuje dane z pamięci, potem odświeża, gdy ich brak albo są przeterminowane;
+   przy błędzie zostawia stare i pokazuje komunikat o pracy bez sieci.
+5. Testy w `Integration.Tests/Storage` na pliku SQLite: zapis i odczyt wszystkich pól, brak sieci,
+   wylogowanie, uszkodzony wpis, migracja.
+
+**Scenariusz ręczny planu** (telefon, Release), do powtórzenia przy zmianach planu:
+1. Plan bieżącego tygodnia zgodny z USOSweb; nagłówek: numer tygodnia, parzystość i jej źródło.
+2. Tryb samolotowy i restart: plan z pamięci i komunikat o pracy bez sieci.
+3. „Ukryj…” na wykładzie (tygodnie nieparzyste), „Pokaż ukryte”, „Cofnij”, przywrócenie z listy.
+4. „+”: zajęcia własne w tygodnie nieparzyste; edycja i usunięcie.
+5. „Modyfikuj” zajęć „co dwa tygodnie” na „co tydzień” z zakresem; lista „Zmodyfikowane zajęcia”;
+   przeniesienie jednego terminu i „Przywróć oryginał”.
+6. „Kalendarz Google”: kopiowanie linku subskrypcji i eksport `.ics` do osobnego kalendarza.
+7. Zmiana języka i motywu przy otwartym planie.

@@ -7,7 +7,7 @@ Wszystkie działają na `ubuntu-24.04` (przypięta wersja obrazu, decyzja D14 w 
 |---|---|---|---|
 | CI | `ci.yml` | push i pull request do `main`, ręcznie | SDK z `global.json`, JDK 17, workload `maui-android`; build Release; wszystkie testy z raportem TRX; debug APK. Artefakty: `wyniki-testow`, `usosmobile-debug-apk` |
 | Dokumentacja | `docs.yml` | push do `main` ze zmianą w `docs/`, `src/UsosMobile.Core/` lub w samym workflow, ręcznie | publikacja `UsosMobile.Core` (biblioteka + komentarze XML), strona DocFX, publikacja na GitHub Pages |
-| Wydanie | `release.yml` | push tagu `v*` | testy, podpisany APK z kluczem USOS z sekretów, GitHub Release z automatycznymi notatkami |
+| Wydanie | `release.yml` | push tagu `v*` | testy, zaciemniony plik sekretów USOS, podpisany APK, kontrola braku klucza w APK, GitHub Release z automatycznymi notatkami |
 
 Testy nie łączą się z siecią ani z zewnętrznymi bazami, więc w CI idą wszystkie. Plik sekretów USOS nie jest
 potrzebny do CI: aplikacja buduje się bez niego.
@@ -74,22 +74,103 @@ zgłosi w logu brak kluczy. Po uzyskaniu klucza konsumenta (panel deweloperski U
 lokalnego `appsettings.secrets.json`, a na GitHubie: **Settings → Secrets and variables → Actions →
 `USOS_SECRETS_JSON` → Update secret** i wklej nową zawartość pliku.
 
+**Wymiana klucza** (np. po wycieku): nowy klucz w panelu deweloperskim USOS → podmiana `USOS_SECRETS_JSON`
+i lokalnego pliku → nowe wydanie → sprawdzenie APK (niżej) → unieważnienie starego klucza w panelu USOS.
+Token użytkownika jest związany z kluczem, więc po aktualizacji trzeba zalogować się ponownie – napisz o tym
+w notatkach wydania.
+
+### Zaciemnienie klucza w APK
+
+Klucz wbudowany w APK da się wyodrębnić (rozdział 1 [architektury](architecture.md)), ale nie powinien być
+widoczny dla zwykłego wyszukiwania tekstu. Dlatego workflow Wydanie:
+1. tworzy `appsettings.secrets.json` z sekretu i sprawdza składnię (`jq`);
+2. **Zaciemnienie sekretów USOS:** `python3` zapisuje `appsettings.secrets.bin` (bajt wersji 1, losowa maska
+   32 bajty, JSON XOR maska powtarzana cyklicznie) i usuwa `.json`, więc do APK trafia tylko `.bin`. Maska jest
+   inna przy każdym wydaniu. Format odczytuje `UsosSecretsObfuscation` (Api); zgodność pilnuje test ze stałym
+   wektorem;
+3. **Kontrola APK:** po publikacji rozpakowuje APK i szuka każdego `ConsumerKey` i `ConsumerSecret` z sekretu
+   (`grep -rFqa`, bez wypisywania wartości). Znaleziona wartość albo brak wartości do sprawdzenia kończy
+   workflow błędem przed utworzeniem wydania;
+4. na końcu (także po błędzie) usuwa z dysku `.json`, `.bin`, keystore i katalog kontroli.
+
+To ochrona przed skanerami, a nie przed celowym atakiem: maska leży w APK obok danych.
+
+**Ręczne sprawdzenie APK** (po wydaniu albo zmianie sposobu budowania). W nowym, **pustym** katalogu – stare
+pliki z wcześniejszego rozpakowania dałyby fałszywy wynik:
+
+```powershell
+tar -xf UsosMobile-vX.Y.Z.apk -C (New-Item -ItemType Directory apk_check).FullName
+```
+
+```powershell
+Get-ChildItem apk_check -Recurse -File | Select-String -SimpleMatch -Pattern "appsettings.secrets.json","appsettings.secrets.bin" | Select-Object Path, Pattern -Unique
+```
+
+Powinien być tylko `appsettings.secrets.bin`. Potem dla klucza i dla sekretu (wartość wpisywana, nie w historii
+poleceń):
+
+```powershell
+$k = Read-Host "Wartość do wyszukania"
+```
+
+```powershell
+Get-ChildItem apk_check -Recurse -File | Select-String -SimpleMatch -Pattern $k -List | Select-Object Path
+```
+
+```powershell
+Remove-Variable k
+```
+
+Wynik ma być pusty. Ograniczenie (także kontroli w CI): szukanie działa na bajtach plików, więc tekst wewnątrz
+skompresowanego bloku byłby niewidoczny. Windows Defender może oznaczyć nowy APK heurystyką `!ml` (np.
+`Trojan:Script/Wacatac.B!ml`, tak było z APK pierwszego wydania v0.3.0; przyczyna niepotwierdzona) – to heurystyka,
+nie sygnatura, więc najpewniej fałszywy alarm. Zgodność pliku sprawdź skrótem
+SHA-256 z wydania; APK nie wysyłaj do VirusTotal (zawiera klucz).
+
 ## Wydanie nowej wersji
 
-1. Na `main` jest commit, który ma trafić do wydania, a CI przechodzi.
-2. Utwórz i wypchnij tag w postaci `vX.Y.Z` (inna postać kończy workflow błędem):
+1. Na `main` jest commit, który ma trafić do wydania, a CI przechodzi. Jeśli wydanie ma nowy klucz USOS,
+   sekret `USOS_SECRETS_JSON` jest już podmieniony (workflow czyta go w chwili wypchnięcia tagu).
+2. Pobierz stan zdalny i odczytaj SHA commitu do wydania:
 
    ```powershell
-   git tag v0.2.0
+   git fetch origin
    ```
 
    ```powershell
-   git push origin v0.2.0
+   git log --oneline -5 origin/main
    ```
 
-3. W Actions przechodzi przebieg „Wydanie” (pierwszy trwa dłużej: instalacja workloadu i build Release).
-4. W **Releases** pojawia się wydanie z plikiem `UsosMobile-vX.Y.Z.apk` i notatkami wygenerowanymi z commitów
-   i pull requestów.
+3. Utwórz tag **na podanym SHA**, nie na bieżącym `HEAD` (tag bez argumentu wskazuje to, co jest akurat
+   w katalogu – stąd wydanie v0.3.0 zbudowane najpierw ze starego commitu, starym workflow i z kluczem
+   jawnym tekstem). Postać `vX.Y.Z`, inna kończy workflow błędem:
+
+   ```powershell
+   git tag vX.Y.Z <SHA>
+   ```
+
+4. Sprawdź, że tag ma aktualny workflow (muszą się pojawić oba kroki):
+
+   ```powershell
+   git show vX.Y.Z:.github/workflows/release.yml | Select-String "Zaciemnienie|Kontrola APK"
+   ```
+
+5. Wypchnij tag:
+
+   ```powershell
+   git push origin vX.Y.Z
+   ```
+
+6. W Actions przechodzi przebieg „Wydanie” (kilkanaście minut: workload, testy, build Release); kroki
+   „Zaciemnienie sekretów USOS” i „Kontrola APK” są zielone. Wydanie pojawia się w **Releases** dopiero po
+   ostatnim kroku, z plikiem `UsosMobile-vX.Y.Z.apk` i notatkami wygenerowanymi z commitów i pull requestów.
+   Opis dla użytkowników można dopisać na górze, edytując wydanie.
+7. Sprawdź APK ręcznie (rozdział „Zaciemnienie klucza w APK”) i zainstaluj go jako aktualizację na telefonie.
+
+**Poprawienie wydania z błędnego tagu:** usuń wydanie w **Releases**, potem tag lokalnie (`git tag -d vX.Y.Z`)
+i zdalnie (`git push origin --delete vX.Y.Z`), i powtórz od kroku 3. Jeśli APK z kluczem jawnym tekstem był
+publiczny, klucz uznaj za ujawniony (wymiana klucza wyżej). Licznik pobrań pliku (`download_count` w API
+`releases/tags/vX.Y.Z`) sprawdź **przed** usunięciem wydania – potem znika.
 
 Numeracja:
 - `ApplicationDisplayVersion` (wersja widoczna w telefonie) = numer z tagu, np. `0.2.0`;
@@ -130,6 +211,8 @@ z biblioteką natywną (np. SQLitePCLRaw).
 | Build przerwany przez ostrzeżenie (np. `NU1903` – podatność pakietu) | `TreatWarningsAsErrors` celowo zatrzymuje build. Podnieś wersję pakietu (dla zależności przechodnich: wpis w `Directory.Packages.props`, pinning przechodni jest włączony) zamiast wyciszać ostrzeżenie. |
 | Wydanie: „Brak sekretu …” | Dodaj brakujący sekret (tabela wyżej). |
 | Wydanie: „Tag … nie ma postaci vX.Y.Z” | Usuń tag lokalnie i zdalnie, utwórz poprawny. |
+| Wydanie bez kroków „Zaciemnienie” i „Kontrola APK” albo APK z `appsettings.secrets.json` | Tag wskazuje stary commit. Postępuj jak w „Poprawienie wydania z błędnego tagu”. |
+| Wydanie: „Wartość nr N … jest w APK jawnym tekstem” | Plik sekretów trafił do APK niezaciemniony (np. inny `LogicalName`, `.json` nie usunięty). Wydanie nie powstało; popraw workflow lub `.csproj` i wydaj ponownie. |
 | Wydanie: „Oczekiwany jeden podpisany APK” | Zmieniła się nazwa pliku wyjściowego; krok wypisuje zawartość `publish/` – popraw wzorzec w `release.yml`. |
 | APK nie instaluje się na telefonie z poprzednią wersją | Inny podpis (debug z CI lub Visual Studio a wydanie). Odinstaluj starą wersję albo instaluj zawsze z tego samego źródła. |
 | Strona dokumentacji się nie aktualizuje | Workflow Dokumentacja uruchamia się tylko przy zmianach w `docs/`, `src/UsosMobile.Core/` lub w samym workflow; można go uruchomić ręcznie (Actions → Dokumentacja → Run workflow). |
