@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- „Kalendarz Google”: subskrypcja planu z USOS (link do wklejenia w Kalendarzu Google „Z adresu URL”). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.Timetable.CalendarExportPage"
+             x:DataType="vm:CalendarExportViewModel"
+             Title="{loc:Translate Timetable_CalendarTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8" Spacing="8">
+            <Label Text="{loc:Translate Timetable_CalendarSubscribeHeader}" Style="{StaticResource SectionHeader}" />
+            <Label Text="{loc:Translate Timetable_CalendarSubscribeIntro}" />
+            <Label Text="{loc:Translate Timetable_CalendarSubscribeSteps}" />
+
+            <!-- Ograniczenia subskrypcji i prywatność linku. -->
+            <Border Padding="12,8"
+                    Stroke="{DynamicResource Outline}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    BackgroundColor="{DynamicResource SurfaceContainer}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{loc:Translate Timetable_CalendarSubscribeLimits}" FontSize="13" TextColor="{DynamicResource OnSurfaceVariant}" />
+                    <Label Text="{loc:Translate Timetable_CalendarSubscribeSecret}" FontSize="13" TextColor="{DynamicResource Error}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout Spacing="8" Margin="0,8,0,0">
+                <Button Text="{loc:Translate Timetable_CalendarCopyLink}" Command="{Binding CopyLinkCommand}" />
+                <Button Text="{loc:Translate Timetable_CalendarOpenGoogle}" Command="{Binding OpenGoogleCalendarCommand}" />
+            </VerticalStackLayout>
+
+            <Label Text="{loc:Translate Timetable_CalendarCopied}" IsVisible="{Binding IsCopied}" TextColor="{DynamicResource Primary}" />
+            <Label Text="{loc:Translate Timetable_CalendarCopyError}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Error}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

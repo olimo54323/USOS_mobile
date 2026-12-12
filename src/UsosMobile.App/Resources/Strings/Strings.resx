@@ -592,6 +592,52 @@
     <value>Dotyczy „Zastosuj dla wszystkich”; terminy w pozostałych tygodniach znikną z planu.</value>
     <comment>Formularz „Modyfikuj”: objaśnienie wyboru tygodni</comment>
   </data>
+  <data name="Timetable_CalendarMenu" xml:space="preserve">
+    <value>Kalendarz Google…</value>
+    <comment>Menu ⋮ planu: ekran subskrypcji i eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarTitle" xml:space="preserve">
+    <value>Kalendarz Google</value>
+    <comment>Ekran subskrypcji i eksportu: tytuł</comment>
+  </data>
+  <data name="Timetable_CalendarSubscribeHeader" xml:space="preserve">
+    <value>Subskrypcja z USOS</value>
+    <comment>Ekran Kalendarz Google: nagłówek sekcji subskrypcji</comment>
+  </data>
+  <data name="Timetable_CalendarSubscribeIntro" xml:space="preserve">
+    <value>Kalendarz Google sam pobiera z USOS najbliższe zajęcia i co jakiś czas je odświeża – na telefonie i w przeglądarce.</value>
+    <comment>Ekran Kalendarz Google: opis subskrypcji</comment>
+  </data>
+  <data name="Timetable_CalendarSubscribeSteps" xml:space="preserve">
+    <value>1. Skopiuj link.
+2. Otwórz Kalendarz Google w przeglądarce.
+3. „Inne kalendarze” → „+” → „Z adresu URL”, wklej link i dodaj kalendarz.</value>
+    <comment>Ekran Kalendarz Google: kroki dodania subskrypcji</comment>
+  </data>
+  <data name="Timetable_CalendarSubscribeLimits" xml:space="preserve">
+    <value>To plan taki jak w USOS: tylko najbliższe tygodnie, bez ukrytych zajęć, zajęć własnych i zmian z „Modyfikuj”.</value>
+    <comment>Ekran Kalendarz Google: ograniczenia subskrypcji</comment>
+  </data>
+  <data name="Timetable_CalendarSubscribeSecret" xml:space="preserve">
+    <value>Link jest prywatny: kto go ma, widzi Twój plan zajęć. Nie udostępniaj go.</value>
+    <comment>Ekran Kalendarz Google: ostrzeżenie o sekretnym linku</comment>
+  </data>
+  <data name="Timetable_CalendarCopyLink" xml:space="preserve">
+    <value>Kopiuj link</value>
+    <comment>Ekran Kalendarz Google: przycisk</comment>
+  </data>
+  <data name="Timetable_CalendarOpenGoogle" xml:space="preserve">
+    <value>Otwórz Kalendarz Google</value>
+    <comment>Ekran Kalendarz Google: przycisk (strona „Z adresu URL” w przeglądarce)</comment>
+  </data>
+  <data name="Timetable_CalendarCopied" xml:space="preserve">
+    <value>Link skopiowany. Wklej go w Kalendarzu Google („Z adresu URL”).</value>
+    <comment>Ekran Kalendarz Google: po skopiowaniu</comment>
+  </data>
+  <data name="Timetable_CalendarCopyError" xml:space="preserve">
+    <value>Nie udało się pobrać linku z USOS. Sprawdź połączenie i spróbuj ponownie.</value>
+    <comment>Ekran Kalendarz Google: błąd pobrania linku</comment>
+  </data>
   <data name="Timetable_FormWhenHeader" xml:space="preserve">
     <value>Termin</value>
     <comment>Formularz zajęć: nagłówek sekcji</comment>

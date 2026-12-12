@@ -23,6 +23,7 @@ internal sealed record UsosErrorResponse(string? Message, string? Error);
 [JsonSerializable(typeof(Dictionary<string, FacultyDto>))]
 [JsonSerializable(typeof(List<BuildingDto>))]
 [JsonSerializable(typeof(Dictionary<string, BuildingRoomsDto>))]
+[JsonSerializable(typeof(TimetableShareDto))]
 internal sealed partial class UsosJsonContext : JsonSerializerContext
 {
 }

@@ -14,6 +14,9 @@ public static class TimetableRoutes
 
     /// <summary>Formularz zajęć: dodanie, edycja zajęć własnych, „Modyfikuj”.</summary>
     public const string ActivityForm = "timetable-activity";
+
+    /// <summary>Kalendarz Google: subskrypcja z USOS i eksport <c>.ics</c>.</summary>
+    public const string CalendarExport = "timetable-calendar";
 }
 
 /// <summary>Pozycja listy ukrytych zajęć: opis reguły w bieżącym języku.</summary>

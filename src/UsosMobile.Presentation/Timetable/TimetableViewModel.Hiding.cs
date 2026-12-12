@@ -106,6 +106,9 @@ public sealed partial class TimetableViewModel
     /// <summary>Otwiera ekran „Ukryte zajęcia” (zamyka dymek).</summary>
     public IAsyncRelayCommand OpenHiddenRulesCommand { get; }
 
+    /// <summary>Otwiera ekran „Kalendarz Google” (zamyka dymek).</summary>
+    public IAsyncRelayCommand OpenCalendarExportCommand { get; }
+
     private void StartHide()
     {
         if (_selectedItem is not { } item)
@@ -191,6 +194,12 @@ public sealed partial class TimetableViewModel
     {
         IsMenuOpen = false;
         await _navigation.GoToAsync(TimetableRoutes.HiddenRules);
+    }
+
+    private async Task OpenCalendarExportAsync()
+    {
+        IsMenuOpen = false;
+        await _navigation.GoToAsync(TimetableRoutes.CalendarExport);
     }
 
     // Reguły z bazy przy pierwszym ładowaniu i po zmianie poza tym ekranem (lista ukrytych, inna osoba).

@@ -2,6 +2,7 @@
 using System.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
 using Microsoft.Maui.Authentication;
 using Microsoft.Maui.Storage;
 using Syncfusion.Maui.Toolkit.Hosting;
@@ -22,6 +23,7 @@ using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
 using UsosMobile.Presentation.Modularity;
 using UsosMobile.Presentation.Navigation;
+using UsosMobile.Presentation.Sharing;
 using UsosMobile.Presentation.Theming;
 using UsosMobile.Storage.Database;
 using UsosMobile.Storage.Migrations;
@@ -98,6 +100,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<BrowserAuthSession>();
 		builder.Services.AddSingleton(Browser.Default);
 		builder.Services.AddSingleton<IExternalBrowser, MauiExternalBrowser>();
+		builder.Services.AddSingleton(Clipboard.Default);
+		builder.Services.AddSingleton<IClipboardService, MauiClipboardService>();
 		builder.Services.AddSingleton<SignInCoordinator>();
 		// Bramka: zakładki wymagające logowania i przejścia między ekranem logowania a aplikacją.
 		builder.Services.AddSingleton<AuthGate>();

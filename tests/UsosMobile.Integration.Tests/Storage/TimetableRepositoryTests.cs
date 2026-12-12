@@ -285,5 +285,8 @@ public sealed class TimetableRepositoryTests : IAsyncDisposable
 
         public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("Niepotrzebne w teście.");
+
+        public Task<Uri> GetTimetableShareUrlAsync(string language, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Niepotrzebne w teście.");
     }
 }

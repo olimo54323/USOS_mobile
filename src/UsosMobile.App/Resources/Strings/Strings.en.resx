@@ -447,6 +447,41 @@
   <data name="Timetable_FormWeeksHint" xml:space="preserve">
     <value>Applies to “Apply to all”; sessions in the other weeks disappear from the timetable.</value>
   </data>
+  <data name="Timetable_CalendarMenu" xml:space="preserve">
+    <value>Google Calendar…</value>
+  </data>
+  <data name="Timetable_CalendarTitle" xml:space="preserve">
+    <value>Google Calendar</value>
+  </data>
+  <data name="Timetable_CalendarSubscribeHeader" xml:space="preserve">
+    <value>Subscription from USOS</value>
+  </data>
+  <data name="Timetable_CalendarSubscribeIntro" xml:space="preserve">
+    <value>Google Calendar fetches your upcoming classes from USOS by itself and refreshes them from time to time – on your phone and in the browser.</value>
+  </data>
+  <data name="Timetable_CalendarSubscribeSteps" xml:space="preserve">
+    <value>1. Copy the link.
+2. Open Google Calendar in a browser.
+3. “Other calendars” → “+” → “From URL”, paste the link and add the calendar.</value>
+  </data>
+  <data name="Timetable_CalendarSubscribeLimits" xml:space="preserve">
+    <value>This is the timetable as in USOS: only the upcoming weeks, without hidden classes, your own classes or changes made with “Modify”.</value>
+  </data>
+  <data name="Timetable_CalendarSubscribeSecret" xml:space="preserve">
+    <value>The link is private: anyone who has it can see your timetable. Do not share it.</value>
+  </data>
+  <data name="Timetable_CalendarCopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Timetable_CalendarOpenGoogle" xml:space="preserve">
+    <value>Open Google Calendar</value>
+  </data>
+  <data name="Timetable_CalendarCopied" xml:space="preserve">
+    <value>Link copied. Paste it in Google Calendar (“From URL”).</value>
+  </data>
+  <data name="Timetable_CalendarCopyError" xml:space="preserve">
+    <value>Could not get the link from USOS. Check your connection and try again.</value>
+  </data>
   <data name="Timetable_FormWhenHeader" xml:space="preserve">
     <value>Date and time</value>
   </data>

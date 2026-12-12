@@ -10,7 +10,8 @@ using UsosMobile.Core.Usos;
 
 namespace UsosMobile.Api.Tests.Data;
 
-// Przedmioty osoby (courses/user) i katalog sal (fac, geo) na przykładowych odpowiedziach, bez sieci.
+// Przedmioty osoby (courses/user), katalog sal (fac, geo) i link subskrypcji (tt/upcoming_share)
+// na przykładowych odpowiedziach, bez sieci.
 public class UsosPlacesTests
 {
     private static readonly UsosUniversity Polsl =
@@ -182,6 +183,53 @@ public class UsosPlacesTests
         Assert.Equal("id|rooms[id|number|type|capacity]", Form(handler.Requests[0].Body, "fields"));
         Assert.Equal(new[] { "1456/427/30", "1458/104/" }, rooms.Select(r => $"{r.Id}/{r.Number}/{r.Capacity}"));
         Assert.All(rooms, r => Assert.Equal("BU/0022", r.BuildingId));
+    }
+
+    [Theory]
+    [InlineData("en", "en")]
+    [InlineData("pl", "pl")]
+    [InlineData("de", "pl")]
+    public async Task Subskrypcja_LinkWebcal_JezykKalendarza(string language, string expectedLang)
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(
+            HttpStatusCode.OK,
+            """{"webcal_url": "webcal://usosapi.polsl.pl/services/tt/upcoming_ical?lang=pl&user_id=123456&key=abc123"}""");
+
+        var url = await DataSource(handler).GetTimetableShareUrlAsync(language, Ct);
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(new Uri("https://usosapi.polsl.pl/services/tt/upcoming_share"), request.Url);
+        Assert.Equal("lang=" + expectedLang, request.Body);
+        Assert.Contains("oauth_token=\"ACC-TOKEN\"", request.Authorization);
+        Assert.Equal("webcal", url.Scheme);
+        Assert.Equal("webcal://usosapi.polsl.pl/services/tt/upcoming_ical?lang=pl&user_id=123456&key=abc123", url.ToString());
+    }
+
+    [Theory]
+    [InlineData("""{}""")]
+    [InlineData("""{"webcal_url": ""}""")]
+    [InlineData("""{"webcal_url": "nie adres"}""")]
+    public async Task Subskrypcja_BrakAdresu_BladBezTresci(string response)
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.OK, response);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DataSource(handler).GetTimetableShareUrlAsync("pl", Ct));
+
+        Assert.Contains("tt/upcoming_share", error.Message);
+    }
+
+    [Fact]
+    public async Task Subskrypcja_OdrzuconyToken_KonczySesje()
+    {
+        await SignInAsync();
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.Unauthorized, Fixture("error_401.json"));
+
+        var error = await Assert.ThrowsAsync<UsosApiException>(() => DataSource(handler).GetTimetableShareUrlAsync("pl", Ct));
+
+        Assert.Equal(UsosErrorKind.Unauthorized, error.Kind);
+        Assert.False(_auth.IsSignedIn);
     }
 
     // Magazyn sesji w pamięci (wzorzec z UsosDataSourceTests).

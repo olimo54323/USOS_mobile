@@ -27,6 +27,7 @@ public sealed class UsosDataSource : IUsosDataSource, IUsosPlacesSource
     private const string UserFields = "id|first_name|last_name|student_number";
     private const string CoursesMethod = "courses/user";
     private const string CoursesFields = "course_editions[course_id|course_name|term_id]";
+    private const string ShareMethod = "tt/upcoming_share";
     private const string SubfacultiesMethod = "fac/subfaculties_deep";
     private const string FacultiesMethod = "fac/faculties";
     private const string BuildingIndexMethod = "geo/building_index";
@@ -154,6 +155,22 @@ public sealed class UsosDataSource : IUsosDataSource, IUsosPlacesSource
         }
 
         return courses;
+    }
+
+    /// <inheritdoc />
+    public async Task<Uri> GetTimetableShareUrlAsync(string language, CancellationToken cancellationToken = default)
+    {
+        var lang = language == "en" ? "en" : "pl";
+        var response = await CallAsync(
+            ShareMethod,
+            [new("lang", lang)],
+            UsosJsonContext.Default.TimetableShareDto,
+            cancellationToken);
+
+        // Treść adresu nie trafia do komunikatu błędu – to sekret.
+        return Uri.TryCreate(Blank(response.WebcalUrl), UriKind.Absolute, out var url)
+            ? url
+            : throw new InvalidOperationException($"USOS ({ShareMethod}) nie zwrócił poprawnego adresu kalendarza.");
     }
 
     /// <inheritdoc />

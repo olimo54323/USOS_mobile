@@ -43,4 +43,13 @@ public interface IUsosDataSource
     /// <param name="cancellationToken">Anulowanie.</param>
     /// <exception cref="InvalidOperationException">Użytkownik nie jest zalogowany.</exception>
     Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adres subskrypcji kalendarza z najbliższymi zajęciami (<c>services/tt/upcoming_share</c>, schemat <c>webcal</c>).
+    /// Adres zawiera sekretny klucz: kto go ma, widzi plan – nie zapisujemy go ani nie logujemy.
+    /// </summary>
+    /// <param name="language">Język kalendarza: <c>pl</c> albo <c>en</c>.</param>
+    /// <param name="cancellationToken">Anulowanie.</param>
+    /// <exception cref="InvalidOperationException">Użytkownik nie jest zalogowany albo USOS nie zwrócił adresu.</exception>
+    Task<Uri> GetTimetableShareUrlAsync(string language, CancellationToken cancellationToken = default);
 }

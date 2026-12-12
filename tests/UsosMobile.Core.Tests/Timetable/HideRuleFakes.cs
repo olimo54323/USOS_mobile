@@ -117,4 +117,7 @@ internal sealed class ProfileUsosDataSource : IUsosDataSource
         CoursesCalls++;
         return CoursesError is { } error ? Task.FromException<IReadOnlyList<UserCourse>>(error) : Task.FromResult(Courses);
     }
+
+    public Task<Uri> GetTimetableShareUrlAsync(string language, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }

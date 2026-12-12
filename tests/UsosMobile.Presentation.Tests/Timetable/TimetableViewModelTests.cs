@@ -657,6 +657,18 @@ public class TimetableViewModelTests
     }
 
     [Fact]
+    public async Task Menu_KalendarzGoogle_OtwieraEkran()
+    {
+        var vm = await CreateAsync();
+        vm.ToggleMenuCommand.Execute(null);
+
+        await vm.OpenCalendarExportCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsMenuOpen);
+        Assert.Equal(new[] { TimetableRoutes.CalendarExport }, _navigation.Routes);
+    }
+
+    [Fact]
     public async Task Wylogowanie_ZamykaOkienkoUkryciaIPasek()
     {
         var vm = await LoadedWithLectureAndLabAsync();

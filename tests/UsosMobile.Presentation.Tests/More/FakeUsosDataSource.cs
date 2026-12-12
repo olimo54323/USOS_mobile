@@ -47,4 +47,19 @@ internal sealed class FakeUsosDataSource : IUsosDataSource
 
     public Task<IReadOnlyList<UserCourse>> GetUserCoursesAsync(CancellationToken cancellationToken = default) =>
         CoursesError is null ? Task.FromResult(Courses) : Task.FromException<IReadOnlyList<UserCourse>>(CoursesError);
+
+    /// <summary>Adres subskrypcji zwracany przez <see cref="GetTimetableShareUrlAsync"/>.</summary>
+    public Uri ShareUrl { get; set; } = new("webcal://usos.example/services/tt/upcoming_ical?lang=pl&user_id=123456&key=SEKRET");
+
+    /// <summary>Błąd pobrania adresu subskrypcji.</summary>
+    public Exception? ShareError { get; set; }
+
+    /// <summary>Języki, o które pytano.</summary>
+    public List<string> ShareLanguages { get; } = [];
+
+    public Task<Uri> GetTimetableShareUrlAsync(string language, CancellationToken cancellationToken = default)
+    {
+        ShareLanguages.Add(language);
+        return ShareError is null ? Task.FromResult(ShareUrl) : Task.FromException<Uri>(ShareError);
+    }
 }

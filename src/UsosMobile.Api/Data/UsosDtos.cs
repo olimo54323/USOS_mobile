@@ -146,3 +146,7 @@ internal sealed record RoomDto(string? Type, int? Capacity)
     [JsonConverter(typeof(UsosIdConverter))]
     public string? Number { get; init; }
 }
+
+/// <summary>Odpowiedź <c>tt/upcoming_share</c>.</summary>
+/// <param name="WebcalUrl">Adres subskrypcji (schemat <c>webcal</c>, z sekretnym kluczem).</param>
+internal sealed record TimetableShareDto(string? WebcalUrl);

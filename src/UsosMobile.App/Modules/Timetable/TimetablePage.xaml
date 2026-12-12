@@ -242,6 +242,11 @@
                             <TapGestureRecognizer Command="{Binding OpenHiddenRulesCommand}" />
                         </Label.GestureRecognizers>
                     </Label>
+                    <Label Text="{loc:Translate Timetable_CalendarMenu}" Padding="24,14" FontSize="16">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenCalendarExportCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
                 </VerticalStackLayout>
             </Border>
         </Grid>

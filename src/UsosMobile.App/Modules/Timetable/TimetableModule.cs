@@ -16,6 +16,8 @@ public sealed class TimetableModule : IFeatureModule
 		new(TimetableRoutes.HiddenRules, "Timetable_HiddenTitle", typeof(HiddenRulesPage), NavigationPlacement.RouteOnly, Order: 10, RequiresSignIn: true),
 		// Formularz zajęć – otwierany z „+” i ze szczegółów zajęć (sama trasa).
 		new(TimetableRoutes.ActivityForm, "Timetable_FormAddTitle", typeof(ActivityFormPage), NavigationPlacement.RouteOnly, Order: 20, RequiresSignIn: true),
+		// Kalendarz Google – otwierany z menu ⋮ planu (sama trasa).
+		new(TimetableRoutes.CalendarExport, "Timetable_CalendarTitle", typeof(CalendarExportPage), NavigationPlacement.RouteOnly, Order: 30, RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)
@@ -33,5 +35,9 @@ public sealed class TimetableModule : IFeatureModule
 		services.AddTransient<ActivityFormPage>();
 		// Singleton: ten sam formularz ustawia ekran planu (Start…) i pokazuje strona formularza.
 		services.AddSingleton<ActivityFormViewModel>();
+
+		services.AddTransient<CalendarExportPage>();
+		// Przejściowy: link subskrypcji nie zostaje w pamięci po wyjściu z ekranu.
+		services.AddTransient<CalendarExportViewModel>();
 	}
 }

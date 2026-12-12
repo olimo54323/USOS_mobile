@@ -136,6 +136,7 @@ public sealed partial class TimetableViewModel : ObservableObject
         ToggleShowHiddenCommand = new RelayCommand(ToggleShowHidden);
         RestoreSelectedCommand = new AsyncRelayCommand(RestoreSelectedAsync);
         OpenHiddenRulesCommand = new AsyncRelayCommand(OpenHiddenRulesAsync);
+        OpenCalendarExportCommand = new AsyncRelayCommand(OpenCalendarExportAsync);
 
         AddActivityCommand = new AsyncRelayCommand(AddActivityAsync);
         EditSelectedCommand = new AsyncRelayCommand(EditSelectedAsync);
