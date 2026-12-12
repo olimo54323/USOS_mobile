@@ -109,6 +109,9 @@ public sealed partial class TimetableViewModel
     /// <summary>Otwiera ekran „Kalendarz Google” (zamyka dymek).</summary>
     public IAsyncRelayCommand OpenCalendarExportCommand { get; }
 
+    /// <summary>Otwiera ekran „Zmodyfikowane zajęcia” (zamyka dymek).</summary>
+    public IAsyncRelayCommand OpenModifiedActivitiesCommand { get; }
+
     private void StartHide()
     {
         if (_selectedItem is not { } item)
@@ -194,6 +197,12 @@ public sealed partial class TimetableViewModel
     {
         IsMenuOpen = false;
         await _navigation.GoToAsync(TimetableRoutes.HiddenRules);
+    }
+
+    private async Task OpenModifiedActivitiesAsync()
+    {
+        IsMenuOpen = false;
+        await _navigation.GoToAsync(TimetableRoutes.ModifiedActivities);
     }
 
     private async Task OpenCalendarExportAsync()

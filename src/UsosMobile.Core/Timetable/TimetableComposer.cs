@@ -23,7 +23,8 @@ public sealed record ComposedActivity(TimetableActivity Activity, HideRule? Hidd
 /// <remarks>
 /// Kolejność: (1) zajęcia z USOS i rozwinięte zajęcia własne; (2) zmiany – zmieniony termin znika ze swojego
 /// miejsca, a wraca w dniu po zmianie (także z innego tygodnia), zmiana grupy przesuwa godziny w tym samym dniu
-/// i może ograniczyć zajęcia do tygodni parzystych albo nieparzystych;
+/// i może ograniczyć zajęcia do tygodni parzystych albo nieparzystych oraz dodać brakujące terminy w tygodniach bez
+/// zajęć grupy;
 /// (3) reguły ukrycia, sprawdzane na zajęciach po zmianach (tak, jak widać je w planie).
 /// </remarks>
 public static class TimetableComposer
@@ -67,7 +68,17 @@ public static class TimetableComposer
 
         var weekStart = WeekStart.Of(monday);
         var weekEnd = weekStart.AddDays(7).ToDateTime(TimeOnly.MinValue);
-        var source = usos.Concat(custom.SelectMany(c => c.ExpandWeek(weekStart, parityOf)));
+        var source = usos.Concat(custom.SelectMany(c => c.ExpandWeek(weekStart, parityOf))).ToList();
+
+        // Zmiana grupy „dodaj brakujące terminy”: tydzień bez zajęć grupy dostaje termin w tym samym dniu tygodnia
+        // (dalej traktowany jak termin z USOS – zmiana godzin, parzystość, zmiana jednego terminu, ukrywanie).
+        foreach (var fill in overrides.Where(o => o.Scope == OverrideScope.Group && o.FillsGaps))
+        {
+            if (fill.GapOccurrenceIn(weekStart) is { } gap && !source.Any(fill.Matches))
+            {
+                source.Add(gap);
+            }
+        }
 
         var shown = new List<(TimetableActivity Activity, TimetableActivity Original, ActivityOverride? Override)>();
         foreach (var activity in source)

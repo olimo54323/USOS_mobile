@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- „Zmodyfikowane zajęcia”: zmiany z „Modyfikuj” i edycji jednego terminu; „Przywróć oryginał” usuwa zmianę. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:UsosMobile.App.Localization"
+             xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             x:Class="UsosMobile.App.Modules.Timetable.ModifiedActivitiesPage"
+             x:DataType="vm:ModifiedActivitiesViewModel"
+             Title="{loc:Translate Timetable_ModifiedTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8" Spacing="4">
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Error}" />
+            <Label Text="{Binding EmptyMessage}"
+                   IsVisible="{Binding IsEmpty}"
+                   Margin="0,24,0,0"
+                   HorizontalOptions="Center"
+                   TextColor="{DynamicResource OnSurfaceVariant}" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ModifiedActivityItem">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="0,8">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding Description}" />
+                                <!-- Znacznik zmian terminów zajęć dodanych przez użytkownika. -->
+                                <Label Text="{Binding UserAddedText}"
+                                       IsVisible="{Binding IsUserAdded}"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource Primary}" />
+                            </VerticalStackLayout>
+                            <!-- Komenda jest na ViewModelu strony: szukamy jej w górę drzewa po typie BindingContext. -->
+                            <Button Grid.Column="1"
+                                    Text="{loc:Translate Timetable_RestoreOriginal}"
+                                    VerticalOptions="Center"
+                                    Command="{Binding RestoreCommand, Source={RelativeSource AncestorType={x:Type vm:ModifiedActivitiesViewModel}}, x:DataType=vm:ModifiedActivitiesViewModel}"
+                                    CommandParameter="{Binding .}" />
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

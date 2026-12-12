@@ -228,10 +228,64 @@ public class CalendarExportViewModelTests
     public async Task Wejscie_BrakujaceTygodnieWPamieci_BezPrzypomnienia()
     {
         await SignInAsync();
-        _settings.SetString(ExportKey, "INNY-SKROT");
+        _settings.SetString(ExportKey, "2026-09-28|INNY-SKROT");
         _repository.Cached[ThisWeek] = new CachedWeek(ThisWeek, Now, [Lecture(ThisWeek)]);
         var vm = New();
 
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsPlanChanged);
+    }
+
+    [Fact]
+    public async Task Eksport_DomyslnieOdDzis_BezWczesniejszychZajec()
+    {
+        await SignInAsync();
+        var monday = Activity(ThisWeek.ToDateTime(new TimeOnly(8, 0)), ThisWeek.ToDateTime(new TimeOnly(9, 30)));
+        _repository.Usos[ThisWeek] = [monday, Lecture(ThisWeek)];
+        var vm = New();
+
+        await vm.ExportCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsFromToday);
+        Assert.True(vm.RangeOptions[0].IsSelected);
+        var content = Assert.Single(_files.Shared).Content;
+        Assert.DoesNotContain("20261005T080000", content);
+        Assert.Contains("20261007T100000", content);
+        Assert.DoesNotContain(new DateOnly(2026, 9, 28), _repository.Refreshes);
+        Assert.StartsWith("2026-10-07|", _settings.GetString(ExportKey));
+    }
+
+    [Fact]
+    public async Task Eksport_CalySemestr_ZajeciaOdPoczatku()
+    {
+        await SignInAsync();
+        var monday = Activity(ThisWeek.ToDateTime(new TimeOnly(8, 0)), ThisWeek.ToDateTime(new TimeOnly(9, 30)));
+        _repository.Usos[ThisWeek] = [monday, Lecture(ThisWeek)];
+        var vm = New();
+
+        vm.RangeOptions[1].IsSelected = true;
+        await vm.ExportCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsFromToday);
+        Assert.False(vm.RangeOptions[0].IsSelected);
+        var content = Assert.Single(_files.Shared).Content;
+        Assert.Contains("20261005T080000", content);
+        Assert.Contains("20261007T100000", content);
+        Assert.Contains(new DateOnly(2026, 9, 28), _repository.Refreshes);
+        Assert.StartsWith("2026-09-28|", _settings.GetString(ExportKey));
+    }
+
+    [Fact]
+    public async Task Wejscie_KolejnegoDniaPoEksporcieOdDzis_BezFalszywegoPrzypomnienia()
+    {
+        await SignInAsync();
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = New();
+        await vm.ExportCommand.ExecuteAsync(null);
+
+        // Następny dzień: zajęcia z 7.10 są już za nami, ale przypomnienie porównuje plan od dnia eksportu.
+        _time.Now = Now.AddDays(1);
         await vm.LoadCommand.ExecuteAsync(null);
 
         Assert.False(vm.IsPlanChanged);

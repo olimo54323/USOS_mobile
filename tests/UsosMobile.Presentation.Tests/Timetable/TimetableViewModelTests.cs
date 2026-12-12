@@ -252,6 +252,21 @@ public class TimetableViewModelTests
     }
 
     [Fact]
+    public async Task ParzystoscZUsos_ZInnegoTygodniaSemestruWPamieci()
+    {
+        // Tydzień 4 (19.10) w pamięci ma zajęcia „co dwa tygodnie, nieparzyste” – semestr zaczyna się od parzystego.
+        var week4 = ThisWeek.AddDays(14);
+        _repository.Cached[week4] = new CachedWeek(week4, Now, [OddLab(week4)]);
+        _repository.Usos[ThisWeek] = [Lecture(ThisWeek)];
+        var vm = await CreateAsync();
+
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal((2, WeekParity.Odd, ParitySource.Usos), (vm.WeekNumber, vm.Parity, vm.ParitySource));
+        Assert.False(vm.CanChangeParity);
+    }
+
+    [Fact]
     public async Task UstawienieReczne_ZapisanePerSemestr()
     {
         var vm = await CreateAsync();
@@ -654,6 +669,18 @@ public class TimetableViewModelTests
 
         Assert.False(vm.IsMenuOpen);
         Assert.Equal(new[] { TimetableRoutes.HiddenRules }, _navigation.Routes);
+    }
+
+    [Fact]
+    public async Task Menu_ZmodyfikowaneZajecia_OtwieraEkran()
+    {
+        var vm = await CreateAsync();
+        vm.ToggleMenuCommand.Execute(null);
+
+        await vm.OpenModifiedActivitiesCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsMenuOpen);
+        Assert.Equal(new[] { TimetableRoutes.ModifiedActivities }, _navigation.Routes);
     }
 
     [Fact]

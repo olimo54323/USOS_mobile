@@ -5,6 +5,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:UsosMobile.App.Localization"
              xmlns:vm="clr-namespace:UsosMobile.Presentation.Timetable;assembly=UsosMobile.Presentation"
+             xmlns:settings="clr-namespace:UsosMobile.Presentation.Settings;assembly=UsosMobile.Presentation"
              x:Class="UsosMobile.App.Modules.Timetable.CalendarExportPage"
              x:DataType="vm:CalendarExportViewModel"
              Title="{loc:Translate Timetable_CalendarTitle}">
@@ -50,7 +51,16 @@
 
             <Label Text="{loc:Translate Timetable_CalendarExportChanged}" IsVisible="{Binding IsPlanChanged}" TextColor="{DynamicResource Primary}" FontAttributes="Bold" />
 
-            <Button Text="{loc:Translate Timetable_CalendarExportButton}" Command="{Binding ExportCommand}" Margin="0,8,0,0" />
+            <!-- Zakres pliku: od dziś albo cały semestr. -->
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding RangeOptions}" Margin="0,8,0,0">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="settings:SelectableOption">
+                        <RadioButton GroupName="calendarExportRange" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="{loc:Translate Timetable_CalendarExportButton}" Command="{Binding ExportCommand}" />
             <ProgressBar Progress="{Binding ExportFraction}" IsVisible="{Binding IsExporting}" ProgressColor="{DynamicResource Primary}" />
 
             <Label Text="{loc:Translate Timetable_CalendarExportDone}" IsVisible="{Binding IsExported}" TextColor="{DynamicResource Primary}" />

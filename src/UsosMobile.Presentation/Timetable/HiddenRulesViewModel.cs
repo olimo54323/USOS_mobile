@@ -17,6 +17,9 @@ public static class TimetableRoutes
 
     /// <summary>Kalendarz Google: subskrypcja z USOS i eksport <c>.ics</c>.</summary>
     public const string CalendarExport = "timetable-calendar";
+
+    /// <summary>Lista zmienionych zajęć („Modyfikuj”, edycja jednego terminu).</summary>
+    public const string ModifiedActivities = "timetable-modified";
 }
 
 /// <summary>Pozycja listy ukrytych zajęć: opis reguły w bieżącym języku.</summary>

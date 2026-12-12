@@ -86,6 +86,8 @@ public sealed class ActivityFormViewModel : ObservableObject
     private TimeSpan _endTime;
     private RepeatKind _repeat = RepeatKind.Once;
     private ParityFilter _weeks = ParityFilter.Any;
+    private bool _fillsGaps;
+    private DateTime _fillFrom;
     private DateTime _until;
     private string _note = "";
 
@@ -134,11 +136,13 @@ public sealed class ActivityFormViewModel : ObservableObject
             Option("Timetable_FormRepeatOdd", () => SetRepeat(RepeatKind.OddWeeks)),
             Option("Timetable_FormRepeatEven", () => SetRepeat(RepeatKind.EvenWeeks)),
         ];
+        // Jak w USOS – tylko istniejące terminy; pozostałe opcje dodają brakujące terminy w zakresie od–do.
         WeeksOptions =
         [
-            Option("Timetable_FormRepeatWeekly", () => SetWeeks(ParityFilter.Any)),
-            Option("Timetable_FormRepeatOdd", () => SetWeeks(ParityFilter.Odd)),
-            Option("Timetable_FormRepeatEven", () => SetWeeks(ParityFilter.Even)),
+            Option("Timetable_FormWeeksAsUsos", () => SetWeeks(ParityFilter.Any, fillsGaps: false)),
+            Option("Timetable_FormRepeatWeekly", () => SetWeeks(ParityFilter.Any, fillsGaps: true)),
+            Option("Timetable_FormRepeatOdd", () => SetWeeks(ParityFilter.Odd, fillsGaps: true)),
+            Option("Timetable_FormRepeatEven", () => SetWeeks(ParityFilter.Even, fillsGaps: true)),
         ];
 
         LoadCommand = new AsyncRelayCommand(LoadAsync);
@@ -393,8 +397,27 @@ public sealed class ActivityFormViewModel : ObservableObject
     /// <summary>Czy wybiera się tygodnie zajęć z USOS (tryb „Modyfikuj”, tylko dla „Zastosuj dla wszystkich”).</summary>
     public bool CanChooseWeeks => _mode == ActivityFormMode.ModifyUsos && CanApplyToAll;
 
-    /// <summary>Tygodnie zajęć z USOS: co tydzień, co dwa tygodnie nieparzyste, co dwa tygodnie parzyste.</summary>
+    /// <summary>
+    /// Tygodnie zajęć z USOS: jak w USOS, co tydzień, co dwa tygodnie nieparzyste, co dwa tygodnie parzyste
+    /// (trzy ostatnie dodają brakujące terminy).
+    /// </summary>
     public IReadOnlyList<SelectableOption> WeeksOptions { get; }
+
+    /// <summary>Czy pokazać zakres dodawania brakujących terminów (od–do).</summary>
+    public bool IsFillRangeVisible => CanChooseWeeks && _fillsGaps;
+
+    /// <summary>Pierwszy dzień dodawania brakujących terminów (domyślnie dzień modyfikowanego terminu).</summary>
+    public DateTime GapsFrom
+    {
+        get => _fillFrom;
+        set
+        {
+            if (SetProperty(ref _fillFrom, value.Date))
+            {
+                Validate();
+            }
+        }
+    }
 
     /// <summary>Ostatni dzień powtarzania (domyślnie koniec semestru).</summary>
     public DateTime Until
@@ -547,7 +570,11 @@ public sealed class ActivityFormViewModel : ObservableObject
         _modifiedBy = modifiedBy;
         _fixedTitle = original.CourseName?.Get(Language) is { Length: > 0 } course ? course : original.Name.Get(Language);
         FillFrom(shown, original);
-        _weeks = timetable.Overrides.FirstOrDefault(o => o.Scope == OverrideScope.Group && o.Matches(original))?.Weeks ?? ParityFilter.Any;
+        var group = timetable.Overrides.FirstOrDefault(o => o.Scope == OverrideScope.Group && o.Matches(original));
+        _weeks = group?.Weeks ?? ParityFilter.Any;
+        _fillsGaps = group?.FillsGaps ?? false;
+        _fillFrom = (group?.FillFrom ?? _originalDay).ToDateTime(TimeOnly.MinValue);
+        _until = (group?.FillUntil ?? SemesterCalendar.For(_originalDay).LastDay).ToDateTime(TimeOnly.MinValue);
         Sync();
     }
 
@@ -572,6 +599,7 @@ public sealed class ActivityFormViewModel : ObservableObject
         _selectedFacultyIndex = 0;
         _repeat = RepeatKind.Once;
         _weeks = ParityFilter.Any;
+        _fillsGaps = false;
         _note = "";
         _validationMessage = "";
         _showValidation = false;
@@ -818,6 +846,10 @@ public sealed class ActivityFormViewModel : ObservableObject
         {
             key = "Timetable_FormErrorUntil";
         }
+        else if (forAll && IsFillRangeVisible && _until < _fillFrom)
+        {
+            key = "Timetable_FormErrorUntil";
+        }
         else if (forAll && _mode == ActivityFormMode.ModifyUsos && Day != _originalDay)
         {
             key = "Timetable_FormErrorDayForAll";
@@ -894,6 +926,9 @@ public sealed class ActivityFormViewModel : ObservableObject
                 var change = ActivityOverride.ForGroup(original, Start, End, BuildLocation(), _note) with
                 {
                     Weeks = _weeks,
+                    FillsGaps = _fillsGaps,
+                    FillFrom = _fillsGaps ? DateOnly.FromDateTime(_fillFrom) : null,
+                    FillUntil = _fillsGaps ? DateOnly.FromDateTime(_until) : null,
                     Id = existing?.Id ?? 0,
                     CreatedAt = existing?.CreatedAt ?? _time.GetUtcNow(),
                 };
@@ -957,18 +992,27 @@ public sealed class ActivityFormViewModel : ObservableObject
         Sync();
     }
 
-    private void SetWeeks(ParityFilter weeks)
+    private void SetWeeks(ParityFilter weeks, bool fillsGaps)
     {
         _weeks = weeks;
+        _fillsGaps = fillsGaps;
         Sync();
     }
 
     private void Sync()
     {
-        // Kolejność opcji tygodni: co tydzień, nieparzyste, parzyste (jak w ParityFilter).
+        // Kolejność opcji tygodni: jak w USOS, co tydzień, nieparzyste, parzyste. Zapisana wcześniej zmiana
+        // „nieparzyste/parzyste” bez dodawania terminów pokazuje tę opcję bez zakresu od–do; zostaje bez dodawania,
+        // dopóki użytkownik nie wybierze opcji ponownie.
+        var weeksIndex = _weeks switch
+        {
+            ParityFilter.Odd => 2,
+            ParityFilter.Even => 3,
+            _ => _fillsGaps ? 1 : 0,
+        };
         for (var i = 0; i < WeeksOptions.Count; i++)
         {
-            WeeksOptions[i].SetSelectedSilently(i == (int)_weeks);
+            WeeksOptions[i].SetSelectedSilently(i == weeksIndex);
         }
 
         for (var i = 0; i < LocationOptions.Count; i++)

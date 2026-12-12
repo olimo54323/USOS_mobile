@@ -161,6 +161,41 @@ public sealed class CustomTimetableRepositoryTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ZmianaGrupy_DodawanieBrakujacychTerminow_ZapisIOdczyt()
+    {
+        var lecture = UsosLecture();
+        var group = ActivityOverride.ForGroup(lecture, new TimeOnly(10, 15), new TimeOnly(11, 45), ActivityLocation.None, null) with
+        {
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            Weeks = ParityFilter.Odd,
+            FillsGaps = true,
+            FillFrom = new DateOnly(2026, 12, 9),
+            FillUntil = new DateOnly(2027, 1, 31),
+        };
+
+        var saved = await _repository.SaveOverrideAsync(Owner, group, Ct);
+
+        var read = Assert.Single(await _repository.GetOverridesAsync(Owner, Ct));
+        Assert.Equivalent(saved, read, strict: true);
+        Assert.Equal((true, new DateOnly(2026, 12, 9), new DateOnly(2027, 1, 31)), (read.FillsGaps, read.FillFrom, read.FillUntil));
+    }
+
+    [Fact]
+    public async Task ZmianaGrupy_ZapisBezPolDodawania_BezDodawania()
+    {
+        // Zmiana zapisana przed dodaniem brakujących terminów (brak pól w JSON) – tylko istniejące terminy.
+        var lecture = UsosLecture();
+        var saved = await _repository.SaveOverrideAsync(Owner, ActivityOverride.ForGroup(lecture, new TimeOnly(10, 15), new TimeOnly(11, 45), ActivityLocation.None, null), Ct);
+        await InspectAsync(c => c.ExecuteAsync(
+            "UPDATE activity_overrides SET payload = replace(replace(replace(payload, ',\"FillsGaps\":false', ''), ',\"FillFrom\":null', ''), ',\"FillUntil\":null', '') WHERE id = ?",
+            saved.Id));
+
+        Assert.DoesNotContain("Fill", await InspectAsync(c => c.ExecuteScalarAsync<string>("SELECT payload FROM activity_overrides WHERE id = ?", saved.Id)));
+        var read = Assert.Single(await _repository.GetOverridesAsync(Owner, Ct));
+        Assert.Equal((false, (DateOnly?)null, (DateOnly?)null), (read.FillsGaps, read.FillFrom, read.FillUntil));
+    }
+
+    [Fact]
     public async Task ZmianaTerminu_ZapisBezPolaTygodni_CoTydzien()
     {
         // Zmiana zapisana przed dodaniem tygodni (brak pola w JSON) – zajęcia co tydzień.

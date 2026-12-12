@@ -445,7 +445,7 @@
     <value>Change</value>
   </data>
   <data name="Timetable_FormWeeksHint" xml:space="preserve">
-    <value>Applies to “Apply to all”; sessions in the other weeks disappear from the timetable.</value>
+    <value>Applies to “Apply to all”. “As in USOS” changes only existing sessions. The other options add missing sessions within the chosen range (also during breaks and exams – hide them or shorten the range) and remove sessions in weeks of the other parity.</value>
   </data>
   <data name="Timetable_CalendarMenu" xml:space="preserve">
     <value>Google Calendar…</value>
@@ -486,18 +486,51 @@
     <value>.ics file (import)</value>
   </data>
   <data name="Timetable_CalendarExportIntro" xml:space="preserve">
-    <value>The whole current semester as you see it in the app: without hidden classes, with your own classes and changes made with “Modify”.</value>
+    <value>The current semester (from today or the whole) as you see it in the app: without hidden classes, with your own classes and changes made with “Modify”.</value>
   </data>
   <data name="Timetable_CalendarExportSteps" xml:space="preserve">
-    <value>1. Export the semester and save the file (e.g. to Google Drive) or send it to yourself.
-2. On a computer, open calendar.google.com → Settings → “Import &amp; export”.
-3. Choose the file and a calendar – preferably a separate one created for your timetable.</value>
+    <value>1. On a computer, open calendar.google.com and create a separate calendar: “Other calendars” → “+” → “Create new calendar” (e.g. “Timetable”).
+2. Export the timetable and save the file (e.g. to Google Drive) or send it to yourself.
+3. Settings → “Import &amp; export” → choose the file and the “Timetable” calendar.</value>
   </data>
   <data name="Timetable_CalendarExportLimits" xml:space="preserve">
-    <value>The file is the timetable at the time of export – later changes will not reach the calendar by themselves. Importing again may not remove classes that are no longer in the timetable; the safest way is to delete the separate calendar and import the file into a new one.</value>
+    <value>Importing adds events to the chosen calendar – the file does not create a calendar or update an earlier import. To load a newer version, delete the “Timetable” calendar (its settings → “Delete”; all its events disappear at once) and repeat the steps. Do not import into your main calendar – there the events would have to be deleted one by one.</value>
   </data>
   <data name="Timetable_CalendarExportButton" xml:space="preserve">
-    <value>Export semester to a file</value>
+    <value>Export to a file</value>
+  </data>
+  <data name="Timetable_CalendarExportFromToday" xml:space="preserve">
+    <value>From today to the end of the semester</value>
+  </data>
+  <data name="Timetable_CalendarExportWholeSemester" xml:space="preserve">
+    <value>Whole semester</value>
+  </data>
+  <data name="Timetable_FormWeeksAsUsos" xml:space="preserve">
+    <value>As in USOS (existing sessions only)</value>
+  </data>
+  <data name="Timetable_FormFillFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Timetable_ModifiedWeekly" xml:space="preserve">
+    <value>every week</value>
+  </data>
+  <data name="Timetable_ModifiedTitle" xml:space="preserve">
+    <value>Modified classes</value>
+  </data>
+  <data name="Timetable_ModifiedEmpty" xml:space="preserve">
+    <value>There are no modified classes.</value>
+  </data>
+  <data name="Timetable_ModifiedError" xml:space="preserve">
+    <value>Could not load or restore modified classes.</value>
+  </data>
+  <data name="Timetable_ModifiedAll" xml:space="preserve">
+    <value>all sessions: {0}</value>
+  </data>
+  <data name="Timetable_ModifiedOccurrence" xml:space="preserve">
+    <value>session {0} → {1}</value>
+  </data>
+  <data name="Timetable_ModifiedRemoved" xml:space="preserve">
+    <value>session {0} removed</value>
   </data>
   <data name="Timetable_CalendarExportShareTitle" xml:space="preserve">
     <value>Timetable – calendar file</value>

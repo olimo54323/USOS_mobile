@@ -184,12 +184,31 @@ public class TimetableExportServiceTests
     }
 
     [Fact]
+    public async Task OdDnia_TygodnieOdTegoTygodniaIZajeciaOdTegoDnia()
+    {
+        await SignInAsync();
+        var monday = Class(start: At(Week2, 0, 10));
+        var wednesday = Lecture(Week2);
+        _weeks.Usos[Week2] = [monday, wednesday];
+        _weeks.Usos[Week3] = [Lecture(Week3)];
+        var from = Week2.AddDays(2);
+
+        var plan = await _service.ComposeSemesterAsync(Winter, cacheOnly: false, from, cancellationToken: Ct);
+
+        Assert.Equal(Week2, plan.Weeks[0]);
+        Assert.Equal(AllWeeks.Count - 1, plan.Weeks.Count);
+        Assert.DoesNotContain(AllWeeks[0], _weeks.Refreshes);
+        Assert.Equal(new[] { wednesday.Start, At(Week3, 2, 10) }, plan.Activities.Select(a => a.Activity.Start));
+        Assert.True(plan.IsComplete);
+    }
+
+    [Fact]
     public async Task Postep_OdZeraDoWszystkichTygodni()
     {
         await SignInAsync();
         var reports = new List<ExportProgress>();
 
-        await _service.ComposeSemesterAsync(Winter, cacheOnly: false, new SyncProgress(reports.Add), Ct);
+        await _service.ComposeSemesterAsync(Winter, cacheOnly: false, progress: new SyncProgress(reports.Add), cancellationToken: Ct);
 
         Assert.Equal(
             Enumerable.Range(0, AllWeeks.Count + 1).Select(done => new ExportProgress(done, AllWeeks.Count)),

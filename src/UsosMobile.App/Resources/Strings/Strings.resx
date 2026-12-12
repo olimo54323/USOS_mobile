@@ -589,7 +589,7 @@
     <comment>Formularz zajęć: przycisk na karcie sali wybranej z listy</comment>
   </data>
   <data name="Timetable_FormWeeksHint" xml:space="preserve">
-    <value>Dotyczy „Zastosuj dla wszystkich”; terminy w pozostałych tygodniach znikną z planu.</value>
+    <value>Dotyczy „Zastosuj dla wszystkich”. „Jak w USOS” zmienia tylko istniejące terminy. Pozostałe opcje dodają brakujące terminy w wybranym zakresie (także w przerwach i sesji – ukryj je albo skróć zakres), a terminy w tygodniach o innej parzystości usuwają z planu.</value>
     <comment>Formularz „Modyfikuj”: objaśnienie wyboru tygodni</comment>
   </data>
   <data name="Timetable_CalendarMenu" xml:space="preserve">
@@ -643,22 +643,66 @@
     <comment>Ekran Kalendarz Google: nagłówek sekcji eksportu</comment>
   </data>
   <data name="Timetable_CalendarExportIntro" xml:space="preserve">
-    <value>Cały bieżący semestr tak, jak widzisz go w aplikacji: bez ukrytych zajęć, z zajęciami własnymi i zmianami z „Modyfikuj”.</value>
+    <value>Bieżący semestr (od dziś albo cały) tak, jak widzisz go w aplikacji: bez ukrytych zajęć, z zajęciami własnymi i zmianami z „Modyfikuj”.</value>
     <comment>Ekran Kalendarz Google: opis eksportu</comment>
   </data>
   <data name="Timetable_CalendarExportSteps" xml:space="preserve">
-    <value>1. Eksportuj semestr i zapisz plik (np. na Dysku Google) albo wyślij go sobie.
-2. Na komputerze otwórz calendar.google.com → Ustawienia → „Importuj i eksportuj”.
-3. Wybierz plik i kalendarz – najlepiej osobny, utworzony na plan zajęć.</value>
+    <value>1. Na komputerze otwórz calendar.google.com i utwórz osobny kalendarz: „Inne kalendarze” → „+” → „Utwórz nowy kalendarz” (np. „Plan zajęć”).
+2. Eksportuj plan i zapisz plik (np. na Dysku Google) albo wyślij go sobie.
+3. Ustawienia → „Importuj i eksportuj” → wybierz plik i kalendarz „Plan zajęć”.</value>
     <comment>Ekran Kalendarz Google: kroki importu pliku</comment>
   </data>
   <data name="Timetable_CalendarExportLimits" xml:space="preserve">
-    <value>Plik to plan z chwili eksportu – późniejsze zmiany nie trafią do kalendarza same. Ponowny import może nie usunąć zajęć, których już nie ma w planie; najpewniej jest usunąć osobny kalendarz i zaimportować plik do nowego.</value>
+    <value>Import dodaje wydarzenia do wybranego kalendarza – plik nie tworzy kalendarza i nie poprawia wcześniejszego importu. Aby wgrać nowszą wersję planu, usuń kalendarz „Plan zajęć” (jego ustawienia → „Usuń”; znikają wtedy wszystkie jego wydarzenia naraz) i powtórz kroki. Nie importuj do kalendarza głównego – tam wydarzenia trzeba by usuwać pojedynczo.</value>
     <comment>Ekran Kalendarz Google: ograniczenia eksportu</comment>
   </data>
   <data name="Timetable_CalendarExportButton" xml:space="preserve">
-    <value>Eksportuj semestr do pliku</value>
+    <value>Eksportuj do pliku</value>
     <comment>Ekran Kalendarz Google: przycisk eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportFromToday" xml:space="preserve">
+    <value>Od dziś do końca semestru</value>
+    <comment>Ekran Kalendarz Google: zakres pliku</comment>
+  </data>
+  <data name="Timetable_CalendarExportWholeSemester" xml:space="preserve">
+    <value>Cały semestr</value>
+    <comment>Ekran Kalendarz Google: zakres pliku</comment>
+  </data>
+  <data name="Timetable_FormWeeksAsUsos" xml:space="preserve">
+    <value>Jak w USOS (tylko istniejące terminy)</value>
+    <comment>Formularz „Modyfikuj”: tygodnie zajęć bez dodawania terminów</comment>
+  </data>
+  <data name="Timetable_FormFillFrom" xml:space="preserve">
+    <value>Od dnia</value>
+    <comment>Formularz „Modyfikuj”: początek dodawania brakujących terminów</comment>
+  </data>
+  <data name="Timetable_ModifiedWeekly" xml:space="preserve">
+    <value>co tydzień</value>
+    <comment>Lista zmienionych zajęć: zajęcia w każdym tygodniu</comment>
+  </data>
+  <data name="Timetable_ModifiedTitle" xml:space="preserve">
+    <value>Zmodyfikowane zajęcia</value>
+    <comment>Menu ⋮ planu i tytuł listy zmienionych zajęć</comment>
+  </data>
+  <data name="Timetable_ModifiedEmpty" xml:space="preserve">
+    <value>Nie ma zmodyfikowanych zajęć.</value>
+    <comment>Lista zmienionych zajęć: pusta</comment>
+  </data>
+  <data name="Timetable_ModifiedError" xml:space="preserve">
+    <value>Nie udało się wczytać lub przywrócić zmienionych zajęć.</value>
+    <comment>Lista zmienionych zajęć: błąd</comment>
+  </data>
+  <data name="Timetable_ModifiedAll" xml:space="preserve">
+    <value>wszystkie terminy: {0}</value>
+    <comment>Lista zmienionych zajęć: zmiana grupy; {0} – godziny, miejsce, tygodnie</comment>
+  </data>
+  <data name="Timetable_ModifiedOccurrence" xml:space="preserve">
+    <value>termin {0} → {1}</value>
+    <comment>Lista zmienionych zajęć: zmiana terminu; {0} – termin przed zmianą, {1} – po zmianie</comment>
+  </data>
+  <data name="Timetable_ModifiedRemoved" xml:space="preserve">
+    <value>termin {0} usunięty</value>
+    <comment>Lista zmienionych zajęć: usunięty termin; {0} – termin</comment>
   </data>
   <data name="Timetable_CalendarExportShareTitle" xml:space="preserve">
     <value>Plan zajęć – plik kalendarza</value>

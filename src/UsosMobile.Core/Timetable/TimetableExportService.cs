@@ -9,7 +9,7 @@ public sealed record ExportProgress(int Done, int Total);
 
 /// <summary>Plan semestru do eksportu: widoczne zajęcia tak, jak pokazuje je plan w aplikacji.</summary>
 /// <param name="Semester">Semestr.</param>
-/// <param name="Weeks">Poniedziałki wszystkich tygodni semestru.</param>
+/// <param name="Weeks">Poniedziałki tygodni planu (całego semestru albo od tygodnia pierwszego dnia).</param>
 /// <param name="Activities">Zajęcia bez ukrytych, z zajęciami własnymi i zmianami, w kolejności rozpoczęcia.</param>
 /// <param name="MissingWeeks">Poniedziałki tygodni bez planu z USOS (brak w pamięci i błąd pobrania).</param>
 public sealed record SemesterTimetable(
@@ -82,18 +82,25 @@ public sealed class TimetableExportService
         return weeks;
     }
 
-    /// <summary>Składa plan semestru.</summary>
+    /// <summary>Składa plan semestru (całego albo od podanego dnia).</summary>
     /// <param name="semester">Semestr.</param>
     /// <param name="cacheOnly">Tylko tygodnie z pamięci, bez USOS (sprawdzenie zmian po eksporcie).</param>
+    /// <param name="from">
+    /// Pierwszy dzień planu: pobierane są tygodnie od tygodnia tego dnia, a zajęcia wcześniejsze pominięte;
+    /// <see langword="null"/> – cały semestr.
+    /// </param>
     /// <param name="progress">Postęp; wywoływany z dowolnego wątku.</param>
     /// <param name="cancellationToken">Anulowanie.</param>
     public async Task<SemesterTimetable> ComposeSemesterAsync(
         Semester semester,
         bool cacheOnly,
+        DateOnly? from = null,
         IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var weeks = WeeksOf(semester);
+        var firstWeek = from is { } day ? WeekStart.Of(day) : DateOnly.MinValue;
+        var firstStart = (from ?? DateOnly.MinValue).ToDateTime(TimeOnly.MinValue);
+        var weeks = WeeksOf(semester).Where(monday => monday >= firstWeek).ToList();
         var loaded = new CachedWeek?[weeks.Count];
         var done = 0;
         progress?.Report(new ExportProgress(0, weeks.Count));
@@ -129,7 +136,7 @@ public sealed class TimetableExportService
                 custom.Overrides,
                 rules,
                 ParityOf);
-            activities.AddRange(week.Where(activity => !activity.IsHidden));
+            activities.AddRange(week.Where(activity => !activity.IsHidden && activity.Activity.Start >= firstStart));
         }
 
         return new SemesterTimetable(semester, weeks, activities, missing);

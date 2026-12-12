@@ -8,6 +8,7 @@ using UsosMobile.Core.Timetable;
 using UsosMobile.Core.Usos;
 using UsosMobile.Presentation.Auth;
 using UsosMobile.Presentation.Localization;
+using UsosMobile.Presentation.Settings;
 using UsosMobile.Presentation.Sharing;
 
 namespace UsosMobile.Presentation.Timetable;
@@ -47,6 +48,7 @@ public sealed class CalendarExportViewModel : ObservableObject
     private bool _hasExportError;
     private int _missingWeeks;
     private bool _isPlanChanged;
+    private bool _fromToday = true;
 
     /// <summary>Tworzy ekran.</summary>
     /// <param name="usos">Dane z USOS (link subskrypcji).</param>
@@ -88,7 +90,21 @@ public sealed class CalendarExportViewModel : ObservableObject
         CopyLinkCommand = new AsyncRelayCommand(CopyLinkAsync);
         OpenGoogleCalendarCommand = new AsyncRelayCommand(() => _browser.OpenAsync(GoogleCalendarAddByUrl, CancellationToken.None));
         ExportCommand = new AsyncRelayCommand(ExportAsync);
+
+        // Kolejność: od dziś (domyślnie), cały semestr.
+        RangeOptions =
+        [
+            new SelectableOption("Timetable_CalendarExportFromToday", _localization["Timetable_CalendarExportFromToday"], () => SetFromToday(true)),
+            new SelectableOption("Timetable_CalendarExportWholeSemester", _localization["Timetable_CalendarExportWholeSemester"], () => SetFromToday(false)),
+        ];
+        RangeOptions[0].SetSelectedSilently(true);
     }
+
+    /// <summary>Zakres pliku: od dziś albo cały semestr.</summary>
+    public IReadOnlyList<SelectableOption> RangeOptions { get; }
+
+    /// <summary>Czy plik zaczyna się od dziś (inaczej – od początku semestru).</summary>
+    public bool IsFromToday => _fromToday;
 
     /// <summary>Czy link jest w schowku (komunikat „Skopiowano”).</summary>
     public bool IsCopied
@@ -168,11 +184,38 @@ public sealed class CalendarExportViewModel : ObservableObject
         SetMissingWeeks(0);
     }
 
-    private Semester CurrentSemester => SemesterCalendar.For(DateOnly.FromDateTime(_time.GetLocalNow().DateTime));
+    private DateOnly Today => DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+
+    private Semester CurrentSemester => SemesterCalendar.For(Today);
 
     private string CalendarName => _localization["Timetable_CalendarIcsName"];
 
     private static string FingerprintKey(Semester semester) => SettingsKeys.TimetableExportPrefix + semester.Id;
+
+    // Zapis: „pierwszy dzień pliku|skrót”, np. „2026-10-07|AB12…” – przypomnienie porównuje plan od tego samego dnia,
+    // więc mijające dni nie dają fałszywej zmiany.
+    private static string FingerprintValue(DateOnly from, string fingerprint) =>
+        from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "|" + fingerprint;
+
+    private static (DateOnly From, string Fingerprint)? ParseFingerprint(string? value)
+    {
+        var parts = value?.Split('|');
+        return parts is [var date, { Length: > 0 } fingerprint]
+               && DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)
+            ? (from, fingerprint)
+            : null;
+    }
+
+    private void SetFromToday(bool fromToday)
+    {
+        _fromToday = fromToday;
+        for (var i = 0; i < RangeOptions.Count; i++)
+        {
+            RangeOptions[i].SetSelectedSilently(i == (fromToday ? 0 : 1));
+        }
+
+        OnPropertyChanged(nameof(IsFromToday));
+    }
 
     private async Task LoadAsync()
     {
@@ -180,7 +223,7 @@ public sealed class CalendarExportViewModel : ObservableObject
         IsPlanChanged = false;
 
         var semester = CurrentSemester;
-        if (_settings.GetString(FingerprintKey(semester)) is not { Length: > 0 } exported)
+        if (ParseFingerprint(_settings.GetString(FingerprintKey(semester))) is not { } exported)
         {
             return;
         }
@@ -188,11 +231,11 @@ public sealed class CalendarExportViewModel : ObservableObject
         try
         {
             // Tylko pamięć, bez USOS: przy brakujących tygodniach nie wiadomo, czy plan się zmienił.
-            var plan = await _export.ComposeSemesterAsync(semester, cacheOnly: true);
+            var plan = await _export.ComposeSemesterAsync(semester, cacheOnly: true, exported.From);
             if (plan.IsComplete)
             {
                 var events = CalendarExportEvents.From(plan.Activities, _localization);
-                IsPlanChanged = IcsWriter.Fingerprint(events, CalendarName) != exported;
+                IsPlanChanged = IcsWriter.Fingerprint(events, CalendarName) != exported.Fingerprint;
             }
         }
         catch (Exception)
@@ -228,8 +271,9 @@ public sealed class CalendarExportViewModel : ObservableObject
         try
         {
             var semester = CurrentSemester;
+            var from = _fromToday ? Today : semester.FirstWeekMonday;
             var progress = new Progress<ExportProgress>(p => ExportFraction = p.Total == 0 ? 1 : (double)p.Done / p.Total);
-            var plan = await _export.ComposeSemesterAsync(semester, cacheOnly: false, progress);
+            var plan = await _export.ComposeSemesterAsync(semester, cacheOnly: false, from, progress);
 
             // Bez żadnego tygodnia z USOS plik byłby pusty albo prawie pusty – lepiej powiedzieć o błędzie.
             if (plan.MissingWeeks.Count == plan.Weeks.Count)
@@ -243,7 +287,7 @@ public sealed class CalendarExportViewModel : ObservableObject
             await _files.ShareAsync($"plan-{semester.Id}.ics", content, IcsContentType, _localization["Timetable_CalendarExportShareTitle"]);
 
             // Skrót także przy brakujących tygodniach: gdy później dojdą do pamięci, przypomnienie pokaże zmianę.
-            _settings.SetString(FingerprintKey(semester), IcsWriter.Fingerprint(events, CalendarName));
+            _settings.SetString(FingerprintKey(semester), FingerprintValue(from, IcsWriter.Fingerprint(events, CalendarName)));
             SetMissingWeeks(plan.MissingWeeks.Count);
             IsPlanChanged = false;
             IsExported = true;

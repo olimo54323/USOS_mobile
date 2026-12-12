@@ -33,6 +33,9 @@ public sealed partial class TimetableViewModel : ObservableObject
     private readonly TimeProvider _time;
     private readonly IExternalBrowser _browser;
     private readonly HashSet<UsosParitySignal> _signals = [];
+
+    // Semestry, z których zebrano już sygnały parzystości ze wszystkich tygodni w pamięci.
+    private readonly HashSet<string> _signalSemesters = [];
     private TimetableItemViewModel? _selectedItem;
     private bool _isMenuOpen;
     private bool _isParityDetailsOpen;
@@ -137,6 +140,7 @@ public sealed partial class TimetableViewModel : ObservableObject
         RestoreSelectedCommand = new AsyncRelayCommand(RestoreSelectedAsync);
         OpenHiddenRulesCommand = new AsyncRelayCommand(OpenHiddenRulesAsync);
         OpenCalendarExportCommand = new AsyncRelayCommand(OpenCalendarExportAsync);
+        OpenModifiedActivitiesCommand = new AsyncRelayCommand(OpenModifiedActivitiesAsync);
 
         AddActivityCommand = new AsyncRelayCommand(AddActivityAsync);
         EditSelectedCommand = new AsyncRelayCommand(EditSelectedAsync);
@@ -452,6 +456,7 @@ public sealed partial class TimetableViewModel : ObservableObject
             // Reguły ukrycia przed pokazaniem planu, żeby ukryte zajęcia nie mignęły (błąd nie blokuje planu).
             await EnsureRulesAsync(ct);
             await EnsureCustomAsync(ct);
+            await EnsureSemesterSignalsAsync(monday, ct);
             if (ct.IsCancellationRequested)
             {
                 return;
@@ -558,6 +563,33 @@ public sealed partial class TimetableViewModel : ObservableObject
     private WeekParity ParityOf(DateOnly day) =>
         WeekParityResolver.Resolve(day, _paritySettings.Get(SemesterCalendar.For(day)), _signals).Parity;
 
+    // Sygnały parzystości ze wszystkich tygodni semestru zapisanych w pamięci (raz na semestr i sesję), żeby USOS
+    // rozstrzygał parzystość także w tygodniach bez zajęć „co dwa tygodnie”. Błąd odczytu nie blokuje planu.
+    private async Task EnsureSemesterSignalsAsync(DateOnly monday, CancellationToken ct)
+    {
+        var semester = SemesterCalendar.For(monday);
+        if (!_signalSemesters.Add(semester.Id))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var week in TimetableExportService.WeeksOf(semester))
+            {
+                if (await _repository.GetCachedWeekAsync(week, ct) is { } cached)
+                {
+                    AddSignals(cached.Activities);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Następne ładowanie spróbuje ponownie.
+            _signalSemesters.Remove(semester.Id);
+        }
+    }
+
     private void AddSignals(IEnumerable<TimetableActivity> activities)
     {
         foreach (var signal in UsosParitySignals.From(activities))
@@ -655,6 +687,7 @@ public sealed partial class TimetableViewModel : ObservableObject
             // Plan należy do sesji: po wylogowaniu nic z niego nie zostaje na ekranie ani w pamięci.
             _loadCancellation?.Cancel();
             _signals.Clear();
+            _signalSemesters.Clear();
             SelectedItem = null;
             IsMenuOpen = false;
             IsParityDetailsOpen = false;

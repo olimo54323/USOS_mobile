@@ -51,6 +51,19 @@ public sealed record ActivityOverride(OverrideScope Scope, TimetableActivity Ori
     /// </summary>
     public ParityFilter Weeks { get; init; } = ParityFilter.Any;
 
+    /// <summary>
+    /// Czy dodawać brakujące terminy (<see cref="OverrideScope.Group"/>): w tygodniach od <see cref="FillFrom"/> do
+    /// <see cref="FillUntil"/>, w których USOS nie ma zajęć grupy, plan dostaje termin w tym samym dniu tygodnia
+    /// (np. w USOS co dwa tygodnie, a naprawdę co tydzień). Parzystość z <see cref="Weeks"/> dalej obowiązuje.
+    /// </summary>
+    public bool FillsGaps { get; init; }
+
+    /// <summary>Pierwszy dzień, od którego dodawane są brakujące terminy; <see langword="null"/> – bez ograniczenia.</summary>
+    public DateOnly? FillFrom { get; init; }
+
+    /// <summary>Ostatni dzień, do którego dodawane są brakujące terminy; <see langword="null"/> – bez ograniczenia.</summary>
+    public DateOnly? FillUntil { get; init; }
+
     /// <summary>Kiedy zapisano.</summary>
     public DateTimeOffset CreatedAt { get; init; }
 
@@ -132,6 +145,31 @@ public sealed record ActivityOverride(OverrideScope Scope, TimetableActivity Ori
         ParityFilter.Even => weekParity == WeekParity.Even,
         _ => true,
     };
+
+    /// <summary>
+    /// Brakujący termin do dodania w tygodniu: <see cref="Original"/> przeniesiony na ten sam dzień tygodnia
+    /// (przed zmianą godzin i miejsca), o ile zmiana dodaje terminy, a dzień mieści się w zakresie; inaczej
+    /// <see langword="null"/>. Czy w tym tygodniu USOS ma już zajęcia grupy, sprawdza <see cref="TimetableComposer"/>.
+    /// </summary>
+    /// <param name="monday">Dowolny dzień tygodnia; liczy się jego poniedziałek.</param>
+    public TimetableActivity? GapOccurrenceIn(DateOnly monday)
+    {
+        if (Scope != OverrideScope.Group || !FillsGaps)
+        {
+            return null;
+        }
+
+        var originalDay = DateOnly.FromDateTime(Original.Start);
+        var dayOffset = ((int)originalDay.DayOfWeek + 6) % 7;
+        var day = WeekStart.Of(monday).AddDays(dayOffset);
+        if ((FillFrom is { } from && day < from) || (FillUntil is { } until && day > until))
+        {
+            return null;
+        }
+
+        var shift = day.DayNumber - originalDay.DayNumber;
+        return Original with { Start = Original.Start.AddDays(shift), End = Original.End.AddDays(shift) };
+    }
 
     /// <summary>Zajęcia po zmianie.</summary>
     /// <param name="activity">Zajęcia pasujące do zmiany (<see cref="Matches"/>).</param>

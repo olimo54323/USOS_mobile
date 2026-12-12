@@ -363,11 +363,62 @@ public class ActivityFormViewModelTests
         Assert.True(_form.CanChooseWeeks);
         Assert.False(_form.CanChooseRepeat);
         Assert.True(_form.WeeksOptions[0].IsSelected);
+        Assert.False(_form.IsFillRangeVisible);
 
-        _form.WeeksOptions[2].IsSelected = true;
+        _form.WeeksOptions[3].IsSelected = true;
         await _form.ApplyAllCommand.ExecuteAsync(null);
 
-        Assert.Equal(ParityFilter.Even, Assert.Single(_repository.Overrides[Owner]).Weeks);
+        var change = Assert.Single(_repository.Overrides[Owner]);
+        Assert.Equal(ParityFilter.Even, change.Weeks);
+        Assert.True(change.FillsGaps);
+        Assert.Equal(Wednesday, change.FillFrom);
+        Assert.Equal(SemesterCalendar.For(Wednesday).LastDay, change.FillUntil);
+    }
+
+    [Fact]
+    public async Task Modyfikuj_DlaWszystkich_JakWUsos_BezDodawaniaTerminow()
+    {
+        await SignInAsync();
+        var lecture = UsosLecture();
+        _form.StartModify(lecture, lecture, null, CustomTimetable.Empty, [lecture]);
+
+        await _form.ApplyAllCommand.ExecuteAsync(null);
+
+        var change = Assert.Single(_repository.Overrides[Owner]);
+        Assert.Equal(ParityFilter.Any, change.Weeks);
+        Assert.False(change.FillsGaps);
+        Assert.Null(change.FillFrom);
+        Assert.Null(change.FillUntil);
+    }
+
+    [Fact]
+    public async Task Modyfikuj_CoTydzien_ZakresOdDoDodawanychTerminow()
+    {
+        await SignInAsync();
+        var lecture = UsosLecture();
+        _form.StartModify(lecture, lecture, null, CustomTimetable.Empty, [lecture]);
+
+        _form.WeeksOptions[1].IsSelected = true;
+
+        Assert.True(_form.IsFillRangeVisible);
+        Assert.Equal(Wednesday.ToDateTime(TimeOnly.MinValue), _form.GapsFrom);
+
+        _form.GapsFrom = new DateTime(2026, 12, 16);
+        _form.Until = new DateTime(2026, 12, 2);
+        await _form.ApplyAllCommand.ExecuteAsync(null);
+
+        // Koniec przed początkiem – błąd, nic nie zapisane.
+        Assert.False(_repository.Overrides.TryGetValue(Owner, out var saved) && saved.Count > 0);
+        Assert.Equal("pl:Timetable_FormErrorUntil", _form.ValidationMessage);
+
+        _form.Until = new DateTime(2027, 1, 20);
+        await _form.ApplyAllCommand.ExecuteAsync(null);
+
+        var change = Assert.Single(_repository.Overrides[Owner]);
+        Assert.Equal(ParityFilter.Any, change.Weeks);
+        Assert.True(change.FillsGaps);
+        Assert.Equal(new DateOnly(2026, 12, 16), change.FillFrom);
+        Assert.Equal(new DateOnly(2027, 1, 20), change.FillUntil);
     }
 
     [Fact]
@@ -383,10 +434,10 @@ public class ActivityFormViewModelTests
 
         _form.StartModify(group.Apply(lecture), lecture, group, new CustomTimetable([], [group]), []);
 
-        Assert.True(_form.WeeksOptions[1].IsSelected);
+        Assert.True(_form.WeeksOptions[2].IsSelected);
         Assert.False(_form.WeeksOptions[0].IsSelected);
 
-        // Następny formularz zaczyna od „co tydzień”.
+        // Następny formularz zaczyna od „jak w USOS”.
         _form.StartModify(lecture, lecture, null, CustomTimetable.Empty, []);
         Assert.True(_form.WeeksOptions[0].IsSelected);
     }

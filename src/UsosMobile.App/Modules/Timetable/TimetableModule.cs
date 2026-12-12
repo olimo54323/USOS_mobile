@@ -18,6 +18,8 @@ public sealed class TimetableModule : IFeatureModule
 		new(TimetableRoutes.ActivityForm, "Timetable_FormAddTitle", typeof(ActivityFormPage), NavigationPlacement.RouteOnly, Order: 20, RequiresSignIn: true),
 		// Kalendarz Google – otwierany z menu ⋮ planu (sama trasa).
 		new(TimetableRoutes.CalendarExport, "Timetable_CalendarTitle", typeof(CalendarExportPage), NavigationPlacement.RouteOnly, Order: 30, RequiresSignIn: true),
+		// Lista zmienionych zajęć – otwierana z menu ⋮ planu (sama trasa).
+		new(TimetableRoutes.ModifiedActivities, "Timetable_ModifiedTitle", typeof(ModifiedActivitiesPage), NavigationPlacement.RouteOnly, Order: 40, RequiresSignIn: true),
 	];
 
 	public void RegisterServices(IServiceCollection services)
@@ -39,5 +41,9 @@ public sealed class TimetableModule : IFeatureModule
 		services.AddTransient<CalendarExportPage>();
 		// Przejściowy: link subskrypcji nie zostaje w pamięci po wyjściu z ekranu.
 		services.AddTransient<CalendarExportViewModel>();
+
+		services.AddTransient<ModifiedActivitiesPage>();
+		// Przejściowy: opisy w języku z chwili wejścia na ekran, lista wczytywana przy każdym wejściu.
+		services.AddTransient<ModifiedActivitiesViewModel>();
 	}
 }

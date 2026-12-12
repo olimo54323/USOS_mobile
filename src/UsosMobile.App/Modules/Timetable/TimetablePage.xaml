@@ -242,6 +242,11 @@
                             <TapGestureRecognizer Command="{Binding OpenHiddenRulesCommand}" />
                         </Label.GestureRecognizers>
                     </Label>
+                    <Label Text="{loc:Translate Timetable_ModifiedTitle}" Padding="24,14" FontSize="16">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenModifiedActivitiesCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
                     <Label Text="{loc:Translate Timetable_CalendarMenu}" Padding="24,14" FontSize="16">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenCalendarExportCommand}" />
@@ -347,8 +352,9 @@
                         <Label Text="{Binding ParityExplanationText}" />
                         <Label Text="{Binding ParityMeaningText}" FontSize="13" TextColor="{DynamicResource OnSurfaceVariant}" />
 
-                        <Label Text="{loc:Translate Timetable_ParitySettingHeader}" Style="{StaticResource SectionHeader}" />
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ParityOptions}" IsEnabled="{Binding CanChangeParity}">
+                        <!-- Wybór parzystości tylko wtedy, gdy USOS jej nie rozstrzyga; inaczej sama informacja „z USOS”. -->
+                        <Label Text="{loc:Translate Timetable_ParitySettingHeader}" Style="{StaticResource SectionHeader}" IsVisible="{Binding CanChangeParity}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ParityOptions}" IsVisible="{Binding CanChangeParity}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="settings:SelectableOption">
                                     <RadioButton GroupName="parity" Content="{Binding Title}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
