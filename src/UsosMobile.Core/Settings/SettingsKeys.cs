@@ -27,4 +27,9 @@ public static class SettingsKeys
 
     /// <summary>Początek klucza ustawienia parzystości semestru; dalej identyfikator semestru, np. <c>2026-Z</c>.</summary>
     public const string TimetableParityPrefix = "timetable.parity.";
+
+    /// <summary>
+    /// Początek klucza skrótu ostatniego eksportu planu do pliku <c>.ics</c>; dalej identyfikator semestru.
+    /// </summary>
+    public const string TimetableExportPrefix = "timetable.export.";
 }

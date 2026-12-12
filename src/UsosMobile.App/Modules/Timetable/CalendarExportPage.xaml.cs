@@ -15,6 +15,6 @@ public partial class CalendarExportPage : ContentPage
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		_viewModel.Reset();
+		_viewModel.LoadCommand.Execute(null);
 	}
 }

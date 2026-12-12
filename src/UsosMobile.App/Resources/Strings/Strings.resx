@@ -638,6 +638,52 @@
     <value>Nie udało się pobrać linku z USOS. Sprawdź połączenie i spróbuj ponownie.</value>
     <comment>Ekran Kalendarz Google: błąd pobrania linku</comment>
   </data>
+  <data name="Timetable_CalendarExportHeader" xml:space="preserve">
+    <value>Plik .ics (import)</value>
+    <comment>Ekran Kalendarz Google: nagłówek sekcji eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportIntro" xml:space="preserve">
+    <value>Cały bieżący semestr tak, jak widzisz go w aplikacji: bez ukrytych zajęć, z zajęciami własnymi i zmianami z „Modyfikuj”.</value>
+    <comment>Ekran Kalendarz Google: opis eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportSteps" xml:space="preserve">
+    <value>1. Eksportuj semestr i zapisz plik (np. na Dysku Google) albo wyślij go sobie.
+2. Na komputerze otwórz calendar.google.com → Ustawienia → „Importuj i eksportuj”.
+3. Wybierz plik i kalendarz – najlepiej osobny, utworzony na plan zajęć.</value>
+    <comment>Ekran Kalendarz Google: kroki importu pliku</comment>
+  </data>
+  <data name="Timetable_CalendarExportLimits" xml:space="preserve">
+    <value>Plik to plan z chwili eksportu – późniejsze zmiany nie trafią do kalendarza same. Ponowny import może nie usunąć zajęć, których już nie ma w planie; najpewniej jest usunąć osobny kalendarz i zaimportować plik do nowego.</value>
+    <comment>Ekran Kalendarz Google: ograniczenia eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportButton" xml:space="preserve">
+    <value>Eksportuj semestr do pliku</value>
+    <comment>Ekran Kalendarz Google: przycisk eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportShareTitle" xml:space="preserve">
+    <value>Plan zajęć – plik kalendarza</value>
+    <comment>Ekran Kalendarz Google: tytuł okna udostępniania</comment>
+  </data>
+  <data name="Timetable_CalendarExportDone" xml:space="preserve">
+    <value>Plik przygotowany. Zapisz go albo wyślij i zaimportuj w Kalendarzu Google.</value>
+    <comment>Ekran Kalendarz Google: po eksporcie</comment>
+  </data>
+  <data name="Timetable_CalendarExportMissing" xml:space="preserve">
+    <value>Tygodnie bez planu z USOS (brak połączenia): {0}. W pliku nie ma z nich zajęć z USOS – wyeksportuj ponownie z siecią.</value>
+    <comment>Ekran Kalendarz Google: brakujące tygodnie; {0} – liczba tygodni</comment>
+  </data>
+  <data name="Timetable_CalendarExportError" xml:space="preserve">
+    <value>Nie udało się przygotować pliku. Sprawdź połączenie i spróbuj ponownie.</value>
+    <comment>Ekran Kalendarz Google: błąd eksportu</comment>
+  </data>
+  <data name="Timetable_CalendarExportChanged" xml:space="preserve">
+    <value>Plan zmienił się od ostatniego eksportu – wyeksportuj ponownie.</value>
+    <comment>Ekran Kalendarz Google: przypomnienie o ponownym eksporcie</comment>
+  </data>
+  <data name="Timetable_CalendarIcsName" xml:space="preserve">
+    <value>Plan zajęć (USOS)</value>
+    <comment>Nazwa kalendarza w pliku .ics</comment>
+  </data>
   <data name="Timetable_FormWhenHeader" xml:space="preserve">
     <value>Termin</value>
     <comment>Formularz zajęć: nagłówek sekcji</comment>

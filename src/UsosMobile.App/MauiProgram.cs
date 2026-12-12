@@ -102,6 +102,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IExternalBrowser, MauiExternalBrowser>();
 		builder.Services.AddSingleton(Clipboard.Default);
 		builder.Services.AddSingleton<IClipboardService, MauiClipboardService>();
+		builder.Services.AddSingleton(Share.Default);
+		builder.Services.AddSingleton(FileSystem.Current);
+		builder.Services.AddSingleton<IFileSharer, MauiFileSharer>();
 		builder.Services.AddSingleton<SignInCoordinator>();
 		// Bramka: zakładki wymagające logowania i przejścia między ekranem logowania a aplikacją.
 		builder.Services.AddSingleton<AuthGate>();
@@ -124,6 +127,9 @@ public static class MauiProgram
 		// Zajęcia własne i zmiany terminów („Modyfikuj”): w SQLite pod kluczem osoby, zostają po wylogowaniu.
 		builder.Services.AddSingleton<ICustomTimetableRepository, CustomTimetableRepository>();
 		builder.Services.AddSingleton<CustomTimetableService>();
+
+		// Eksport semestru do pliku .ics (plan złożony jak na ekranie planu).
+		builder.Services.AddSingleton<TimetableExportService>();
 
 		// Formularz zajęć: przedmioty osoby (z USOS raz na sesję) i katalog wydziałów, budynków i sal (w SQLite).
 		builder.Services.AddSingleton<UserCoursesService>();
