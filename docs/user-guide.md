@@ -1,6 +1,6 @@
 # Przewodnik użytkownika
 
-Stan na wersję 0.3.0: logowanie do USOS, plan zajęć (z ukrywaniem, zajęciami własnymi, zmianami i Kalendarzem
+Stan na wersję 0.3.1: logowanie do USOS, plan zajęć (z ukrywaniem, zajęciami własnymi, zmianami i Kalendarzem
 Google), dane konta i ustawienia. Oceny i wyszukiwarka sal pojawią się w kolejnych wersjach.
 
 ## 1. Instalacja

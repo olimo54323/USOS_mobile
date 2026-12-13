@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikona adaptacyjna z własną warstwą monochromatyczną (ikony tematyczne Androida 13+).
+     Tło i pierwszy plan generuje MauiIcon (mipmap appicon_background i appicon_foreground),
+     warstwę monochromatyczną MauiImage Resources/Images/appicon_monochrome.svg.
+     Wygenerowany przez MAUI appicon.xml używa jako monochrome kolorowego pierwszego planu,
+     dlatego manifest wskazuje ten plik (inna nazwa, żeby nie kolidować z appicon.xml). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+	<background android:drawable="@mipmap/appicon_background" />
+	<foreground android:drawable="@mipmap/appicon_foreground" />
+	<monochrome android:drawable="@drawable/appicon_monochrome" />
+</adaptive-icon>

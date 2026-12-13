@@ -44,13 +44,17 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#C9D8FF" />
 
 		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#C9D8FF" BaseSize="128,128" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
+		<!-- Warstwa monochromatyczna ikony (ikony tematyczne Androida 13+). MauiIcon bierze do <monochrome>
+		     kolorowy pierwszy plan, więc własną warstwę podaje Platforms/Android/Resources/mipmap-anydpi-v26/appicon_themed.xml.
+		     108 dp to rozmiar warstwy ikony adaptacyjnej; bez BaseSize obraz miałby rozmiar z viewBox (1024). -->
+		<MauiImage Update="Resources\Images\appicon_monochrome.svg" BaseSize="108,108" />
 		
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />

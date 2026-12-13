@@ -7,7 +7,7 @@ Nieoficjalna aplikacja mobilna dla studentów Politechniki Śląskiej, korzystaj
 plan zajęć, oceny i wyszukiwarka sal. Aplikacja na Androida, napisana w .NET 10 MAUI.
 Nie jest produktem uczelni ani twórców USOS.
 
-> Stan: wersja 0.3.0. Działa logowanie do USOS (przeglądarka albo PIN), plan zajęć (praca bez
+> Stan: wersja 0.3.1. Działa logowanie do USOS (przeglądarka albo PIN), plan zajęć (praca bez
 > sieci, ukrywanie, zajęcia własne, „Modyfikuj”, Kalendarz Google), dane konta w zakładce „Więcej”, wylogowanie,
 > ustawienia (motyw, kolory, język PL/EN), lokalna baza z migracjami oraz CI, dokumentacja
 > i wydania APK w GitHub Actions. Oceny i wyszukiwarka sal są w przygotowaniu.
