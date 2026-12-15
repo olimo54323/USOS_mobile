@@ -1,0 +1,7 @@
+{
+  "status": "Err",
+  "message": {
+    "pl": "Niepoprawny kod. Pozostały 2 próby.",
+    "en": "Invalid code. 2 attempts left."
+  }
+}

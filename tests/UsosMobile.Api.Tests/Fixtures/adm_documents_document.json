@@ -1,0 +1,11 @@
+{
+  "id": "1001",
+  "published_date": "2026-12-10 09:15:00",
+  "delivered_date": "2026-12-13 14:05:00",
+  "id_blobbox": "5001",
+  "actions": ["GET_DOCUMENT", "GET_UPD"],
+  "name": { "pl": "Decyzja w sprawie stypendium", "en": "Scholarship decision" },
+  "status": { "pl": "Odebrany", "en": "Received" },
+  "type": "D",
+  "type_name": { "pl": "Decyzja", "en": "Decision" }
+}

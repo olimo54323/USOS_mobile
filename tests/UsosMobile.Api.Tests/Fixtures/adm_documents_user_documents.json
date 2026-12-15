@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1001",
+    "published_date": "2026-12-10 09:15:00",
+    "delivered_date": null,
+    "id_blobbox": "5001",
+    "actions": ["RECEIVE_DOCUMENT"],
+    "name": { "pl": "Decyzja w sprawie stypendium", "en": "Scholarship decision" },
+    "status": { "pl": "Do odbioru", "en": "To be received" },
+    "type": "D",
+    "type_name": { "pl": "Decyzja", "en": "Decision" }
+  },
+  {
+    "id": 1002,
+    "published_date": "2026-11-02 12:00:00",
+    "delivered_date": "2026-11-03 08:30:12",
+    "id_blobbox": 5002,
+    "actions": ["GET_DOCUMENT", "GET_UPO", "GET_UPD"],
+    "name": { "pl": "Postanowienie", "en": "" },
+    "status": { "pl": "Odebrany", "en": "Received" },
+    "type": "p",
+    "type_name": { "pl": "Postanowienie", "en": "Order" }
+  },
+  {
+    "id": "1003",
+    "published_date": "03.12.2026",
+    "delivered_date": "",
+    "id_blobbox": null,
+    "actions": ["SOMETHING_NEW", "GET_DOCUMENT"],
+    "name": null,
+    "status": null,
+    "type": "X",
+    "type_name": null
+  },
+  {
+    "id": null,
+    "published_date": "2026-12-01 10:00:00",
+    "actions": [],
+    "name": { "pl": "Bez identyfikatora", "en": "No id" },
+    "type": "W"
+  }
+]

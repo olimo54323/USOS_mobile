@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace UsosMobile.Api.Data;
@@ -150,3 +151,48 @@ internal sealed record RoomDto(string? Type, int? Capacity)
 /// <summary>Odpowiedź <c>tt/upcoming_share</c>.</summary>
 /// <param name="WebcalUrl">Adres subskrypcji (schemat <c>webcal</c>, z sekretnym kluczem).</param>
 internal sealed record TimetableShareDto(string? WebcalUrl);
+
+/// <summary>
+/// Dokument z <c>adm_documents/user_documents</c> i <c>adm_documents/document</c> (pola
+/// <c>id|published_date|delivered_date|id_blobbox|actions|name|status|type|type_name</c>). Formaty dat i postać
+/// <c>actions</c> w odpowiedzi niezweryfikowane na żywym API – odczyt tolerancyjny.
+/// </summary>
+/// <param name="PublishedDate">Data udostępnienia.</param>
+/// <param name="DeliveredDate">Data doręczenia (odbioru).</param>
+/// <param name="Name">Nazwa dokumentu.</param>
+/// <param name="Status">Status do wyświetlenia.</param>
+/// <param name="Type">Typ: <c>D</c>, <c>P</c>, <c>W</c> albo <c>Z</c>.</param>
+/// <param name="TypeName">Nazwa typu.</param>
+internal sealed record AdmDocumentDto(
+    string? PublishedDate,
+    string? DeliveredDate,
+    LangDictDto? Name,
+    LangDictDto? Status,
+    string? Type,
+    LangDictDto? TypeName)
+{
+    /// <summary>Identyfikator dokumentu.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? Id { get; init; }
+
+    /// <summary>Identyfikator pliku w <c>blobbox</c>.</summary>
+    [JsonConverter(typeof(UsosIdConverter))]
+    public string? IdBlobbox { get; init; }
+
+    /// <summary>Dostępne czynności, np. <c>RECEIVE_DOCUMENT</c>.</summary>
+    [JsonConverter(typeof(UsosNameListConverter))]
+    public List<string>? Actions { get; init; }
+}
+
+/// <summary>Odpowiedź <c>adm_documents/generate_code</c>.</summary>
+/// <param name="Email">Adres, na który wysłano kod.</param>
+/// <param name="Date">Czas wysłania.</param>
+internal sealed record ReceiveCodeDto(string? Email, string? Date);
+
+/// <summary>
+/// Odpowiedź <c>adm_documents/receive</c>: <c>{}</c> przy sukcesie, <c>status: "Err"</c> z <c>message</c> przy
+/// błędzie. <c>message</c> według apiref to <c>LangDict</c>; przyjmujemy też zwykły tekst.
+/// </summary>
+/// <param name="Status">Status; <c>Err</c> oznacza błąd.</param>
+/// <param name="Message">Komunikat (obiekt <c>pl</c>/<c>en</c> albo tekst).</param>
+internal sealed record ReceiveDto(string? Status, JsonElement? Message);

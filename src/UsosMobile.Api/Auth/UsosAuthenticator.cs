@@ -19,9 +19,13 @@ public sealed class UsosAuthenticator : IUsosAuthorizationFlow
 {
     /// <summary>
     /// Uprawnienia, o które prosimy przy logowaniu (widoczne dla użytkownika na stronie zgody):
-    /// studia, oceny, dostęp bez wygasania po 2 h, e-mail i zdjęcie.
+    /// studia, oceny, dostęp bez wygasania po 2 h, e-mail, zdjęcie i dokumenty administracyjne.
     /// </summary>
-    public const string Scopes = "studies|grades|offline_access|email|photo";
+    /// <remarks>
+    /// Sesje zalogowane przed dodaniem <c>adm_documents</c> nie mają tego uprawnienia – token nie dostaje nowych
+    /// scope bez ponownego logowania.
+    /// </remarks>
+    public const string Scopes = "studies|grades|offline_access|email|photo|adm_documents";
 
     private const string RequestTokenMethod = "oauth/request_token";
     private const string AccessTokenMethod = "oauth/access_token";

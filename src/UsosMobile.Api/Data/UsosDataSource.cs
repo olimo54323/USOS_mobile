@@ -18,8 +18,9 @@ namespace UsosMobile.Api.Data;
 /// <para>Odrzucony token (401) kończy sesję przez <see cref="AuthService.HandleUnauthorizedAsync"/>,
 /// a wyjątek idzie dalej do wywołującego.</para>
 /// <para>Bez <c>ConfigureAwait(false)</c>: zdarzenie wygaśnięcia sesji ma przyjść na wątku wywołującego (UI).</para>
+/// <para>Dokumenty administracyjne (<c>IUsosDocumentsSource</c>) są w pliku <c>UsosDataSource.Documents.cs</c>.</para>
 /// </remarks>
-public sealed class UsosDataSource : IUsosDataSource, IUsosPlacesSource
+public sealed partial class UsosDataSource : IUsosDataSource, IUsosPlacesSource
 {
     private const string UserMethod = "users/user";
     private const string TermsMethod = "terms/terms_index";

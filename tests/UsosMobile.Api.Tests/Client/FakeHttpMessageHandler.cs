@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 
 namespace UsosMobile.Api.Tests.Client;
@@ -29,6 +30,24 @@ internal sealed class FakeHttpMessageHandler(Func<HttpRequestMessage, Cancellati
 
     public static HttpResponseMessage Response(HttpStatusCode status, string body, string mediaType = "application/json") =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, mediaType) };
+
+    /// <summary>Odpowiedź binarna (plik), opcjonalnie z typem MIME i nazwą pliku w <c>Content-Disposition</c>.</summary>
+    public static FakeHttpMessageHandler ReturningBytes(HttpStatusCode status, byte[] body, string? mediaType, string? fileName = null) =>
+        new((_, _) =>
+        {
+            var content = new ByteArrayContent(body);
+            if (mediaType is not null)
+            {
+                content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+            }
+
+            if (fileName is not null)
+            {
+                content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment") { FileName = fileName };
+            }
+
+            return Task.FromResult(new HttpResponseMessage(status) { Content = content });
+        });
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {

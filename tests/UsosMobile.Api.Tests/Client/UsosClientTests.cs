@@ -314,6 +314,48 @@ public class UsosClientTests
         Assert.Same(provider.GetRequiredService<UsosRequestLimiter>(), provider.GetRequiredService<UsosRequestLimiter>());
         Assert.IsType<UsosDataSource>(provider.GetRequiredService<IUsosDataSource>());
         Assert.Same(provider.GetRequiredService<IUsosDataSource>(), provider.GetRequiredService<UsosMobile.Core.Places.IUsosPlacesSource>());
+        Assert.Same(provider.GetRequiredService<IUsosDataSource>(), provider.GetRequiredService<UsosMobile.Core.Documents.IUsosDocumentsSource>());
+    }
+
+    [Fact]
+    public async Task Surowa_BajtyTypINazwaPlikuZNaglowkow()
+    {
+        byte[] pdf = [0x25, 0x50, 0x44, 0x46, 0x00, 0xFF];
+        var handler = FakeHttpMessageHandler.ReturningBytes(HttpStatusCode.OK, pdf, "application/pdf", "pismo.pdf");
+
+        var response = await Client(handler).CallRawAsync(BaseUrl, "blobbox/get", [new("blob_id", "77")], Credentials, Ct);
+
+        Assert.Equal(pdf, response.Content);
+        Assert.Equal("application/pdf", response.MediaType);
+        Assert.Equal("pismo.pdf", response.FileName);
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(new Uri("https://usosapi.polsl.pl/services/blobbox/get"), request.Url);
+        Assert.Equal("blob_id=77", request.Body);
+    }
+
+    [Fact]
+    public async Task Surowa_BezNaglowkow_NullTypINazwa()
+    {
+        var handler = FakeHttpMessageHandler.ReturningBytes(HttpStatusCode.OK, [1, 2, 3], mediaType: null);
+
+        var response = await Client(handler).CallRawAsync(BaseUrl, "blobbox/get", [], Credentials, Ct);
+
+        Assert.Equal(new byte[] { 1, 2, 3 }, response.Content);
+        Assert.Null(response.MediaType);
+        Assert.Null(response.FileName);
+    }
+
+    [Fact]
+    public async Task Surowa_BladHttp_OpisUsosZJson()
+    {
+        var handler = FakeHttpMessageHandler.Returning(HttpStatusCode.BadRequest, Fixture("error_400.json"));
+
+        var ex = await Assert.ThrowsAsync<UsosApiException>(
+            () => Client(handler).CallRawAsync(BaseUrl, "adm_documents/get_upo", [new("adm_document_id", "1")], Credentials, Ct));
+
+        Assert.Equal(UsosErrorKind.BadRequest, ex.Kind);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.NotNull(ex.UsosMessage);
     }
 
     // Magazyn sesji do testu kontenera (w aplikacji: SecretTokenStore na SecureStorage).
